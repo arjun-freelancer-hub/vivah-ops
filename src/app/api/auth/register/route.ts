@@ -92,6 +92,12 @@ export async function POST(req: NextRequest) {
     return res;
   } catch (err) {
     console.error('Register error:', err);
-    return NextResponse.json({ error: 'Failed to create account.' }, { status: 500 });
+    const msg = err instanceof Error ? err.message : 'Failed to create account.';
+    const friendly = msg.includes('MONGODB_URI')
+      ? 'Database is not configured (missing MONGODB_URI in environment variables).'
+      : msg.includes('ECONNREFUSED') || msg.includes('Server selection timed out') || msg.includes('Mongo')
+      ? `Database connection failed: ${msg}`
+      : 'Failed to create account.';
+    return NextResponse.json({ error: friendly }, { status: 500 });
   }
 }
