@@ -34,16 +34,28 @@ const VALID_TABS = new Set(['dashboard', 'guests', 'shopping', 'tasks', 'expense
 export default function DashboardPage() {
   const router = useRouter();
   const params = useParams<{ tab?: string[] }>();
-  const rawTab = params.tab?.[0] || 'dashboard';
-  const activeTab = VALID_TABS.has(rawTab) ? rawTab : 'dashboard';
-
-  const setActiveTab = useCallback(
-    (tab: string) => {
-      const target = tab === 'dashboard' ? '/dashboard' : `/dashboard/${tab}`;
-      router.push(target, { scroll: false });
-    },
-    [router]
+  const initialRaw = params.tab?.[0] || 'dashboard';
+  const [activeTab, setActiveTabState] = useState<string>(
+    VALID_TABS.has(initialRaw) ? initialRaw : 'dashboard'
   );
+
+  useEffect(() => {
+    const onPopState = () => {
+      const seg = window.location.pathname.replace(/^\/dashboard\/?/, '').split('/')[0] || 'dashboard';
+      setActiveTabState(VALID_TABS.has(seg) ? seg : 'dashboard');
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  const setActiveTab = useCallback((tab: string) => {
+    const next = VALID_TABS.has(tab) ? tab : 'dashboard';
+    setActiveTabState(next);
+    const target = next === 'dashboard' ? '/dashboard' : `/dashboard/${next}`;
+    if (window.location.pathname !== target) {
+      window.history.pushState(null, '', target);
+    }
+  }, []);
 
   const [user, setUser] = useState<{ id: string; name: string; email: string } | null>(null);
   const [weddings, setWeddings] = useState<WeddingSummary[]>([]);
