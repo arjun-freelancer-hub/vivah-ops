@@ -6,29 +6,46 @@ import Expense from '@/models/Expense';
 
 type Ctx = { params: Promise<{ weddingId: string }> };
 
-const MAX_FILE_BYTES = 10 * 1024 * 1024; // 10 MB
+const MAX_FILE_BYTES = 4.2 * 1024 * 1024; // Stay safely under Vercel's 4.5 MB serverless limit
 
 export async function POST(req: NextRequest, { params }: Ctx) {
   const session = await getSessionUser();
-  if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  if (!session) return NextResponse.json({ error: 'Session expired. Please log in again.' }, { status: 401 });
 
   const { weddingId } = await params;
-  await connectDB();
-
-  const access = await requireWeddingAccess(weddingId, session.userId, 'family');
-  if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
 
   try {
+    await connectDB();
+
+    const access = await requireWeddingAccess(weddingId, session.userId, 'family');
+    if (!access.ok) return NextResponse.json({ error: access.error }, { status: access.status });
+
     const formData = await req.formData();
     const file = formData.get('file');
     const quickExpense = formData.get('quickExpense') === 'true';
 
     if (!(file instanceof File)) {
-      return NextResponse.json({ error: 'No file provided.' }, { status: 400 });
+      return NextResponse.json({ error: 'No file selected.' }, { status: 400 });
+    }
+
+    if (file.size === 0) {
+      return NextResponse.json({ error: 'Selected file is empty.' }, { status: 400 });
     }
 
     if (file.size > MAX_FILE_BYTES) {
-      return NextResponse.json({ error: 'File must be under 10 MB.' }, { status: 400 });
+      return NextResponse.json(
+        { error: 'File is too large (max 4 MB). Please choose a smaller image or PDF.' },
+        { status: 413 }
+      );
+    }
+
+    const isImage = file.type.startsWith('image/');
+    const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+    if (!isImage && !isPdf) {
+      return NextResponse.json(
+        { error: `Unsupported file type (${file.type || 'unknown'}). Upload an image or PDF.` },
+        { status: 400 }
+      );
     }
 
     const arrayBuffer = await file.arrayBuffer();
@@ -36,7 +53,7 @@ export async function POST(req: NextRequest, { params }: Ctx) {
     const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
     const key = `weddings/${weddingId}/receipts/${Date.now()}-${safeName}`;
 
-    const { url } = await uploadToR2(buffer, key, file.type);
+    const { url } = await uploadToR2(buffer, key, file.type || (isPdf ? 'application/pdf' : 'image/jpeg'));
 
     if (quickExpense) {
       const expense = await Expense.create({

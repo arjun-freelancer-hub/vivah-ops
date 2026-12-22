@@ -1,7 +1,18 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Plus, Upload, FileText, ExternalLink, Loader2, Wallet } from 'lucide-react';
+import {
+  Plus,
+  Upload,
+  FileText,
+  ExternalLink,
+  Loader2,
+  Wallet,
+  Eye,
+  Download,
+  Share2,
+  X,
+} from 'lucide-react';
 import type { ExpenseRecord } from '@/types/vivah';
 import { formatINR, type ComputedStats } from '@/lib/formatters';
 import EmptyState from './EmptyState';
@@ -69,6 +80,85 @@ export default function ExpensesView({
   const [budgetDraft, setBudgetDraft] = useState(String(totalBudget));
   const [uploadingQuick, setUploadingQuick] = useState(false);
   const [uploadingModal, setUploadingModal] = useState(false);
+  const [previewReceipt, setPreviewReceipt] = useState<{
+    url: string;
+    name: string;
+    vendor: string;
+  } | null>(null);
+
+  const isPdfUrl = (url: string, name?: string) =>
+    url.toLowerCase().includes('.pdf') || (name || '').toLowerCase().endsWith('.pdf');
+
+  const handleShareReceipt = async (url: string, vendor: string) => {
+    if (typeof navigator !== 'undefined' && navigator.share) {
+      try {
+        await navigator.share({
+          title: `VivahOps Bill — ${vendor}`,
+          text: `Wedding expense receipt for ${vendor}`,
+          url,
+        });
+        return;
+      } catch (err) {
+        if (err instanceof Error && err.name === 'AbortError') return;
+      }
+    }
+    await navigator.clipboard.writeText(url);
+    showToast('Receipt link copied to clipboard!');
+  };
+
+  const handleDownloadReceipt = async (url: string, name?: string) => {
+    try {
+      const res = await fetch(url);
+      const blob = await res.blob();
+      const blobUrl = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = blobUrl;
+      a.download = name || 'vivah-receipt';
+      a.click();
+      URL.revokeObjectURL(blobUrl);
+    } catch {
+      window.open(url, '_blank', 'noreferrer');
+    }
+  };
+
+  const compressImageIfNeeded = async (file: File): Promise<File> => {
+    if (!file.type.startsWith('image/') || file.size <= 1.2 * 1024 * 1024) {
+      return file;
+    }
+    try {
+      const bitmap = await createImageBitmap(file);
+      const maxDim = 1600;
+      const scale = Math.min(1, maxDim / Math.max(bitmap.width, bitmap.height));
+      const width = Math.round(bitmap.width * scale);
+      const height = Math.round(bitmap.height * scale);
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return file;
+      ctx.drawImage(bitmap, 0, 0, width, height);
+      const blob = await new Promise<Blob | null>((resolve) =>
+        canvas.toBlob(resolve, 'image/jpeg', 0.82)
+      );
+      if (!blob) return file;
+      const baseName = file.name.replace(/\.[^.]+$/, '');
+      return new File([blob], `${baseName}.jpg`, { type: 'image/jpeg' });
+    } catch {
+      return file;
+    }
+  };
+
+  const parseUploadResponse = async (res: Response) => {
+    const text = await res.text();
+    try {
+      return JSON.parse(text) as { error?: string; url?: string; fileName?: string };
+    } catch {
+      if (res.status === 413) {
+        return { error: 'Photo is too large for server limit (max 4 MB).' };
+      }
+      return { error: text.slice(0, 140) || `Upload failed (HTTP ${res.status})` };
+    }
+  };
 
   const openAdd = () => {
     setEditingId(null);
@@ -83,23 +173,25 @@ export default function ExpensesView({
 
     setUploadingQuick(true);
     try {
+      const preparedFile = await compressImageIfNeeded(file);
       const fd = new FormData();
-      fd.append('file', file);
+      fd.append('file', preparedFile);
       fd.append('quickExpense', 'true');
 
       const res = await fetch(`/api/weddings/${weddingId}/upload`, {
         method: 'POST',
         body: fd,
       });
-      const data = await res.json();
+      const data = await parseUploadResponse(res);
       if (!res.ok) {
-        showToast(data.error || 'Bill upload failed', 'error');
+        showToast(data.error || `Bill upload failed (HTTP ${res.status})`, 'error');
         return;
       }
       await onRefresh();
       showToast('Bill uploaded to R2! You can add amount anytime.');
-    } catch {
-      showToast('Failed to upload bill.', 'error');
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Network error while uploading bill.';
+      showToast(msg, 'error');
     } finally {
       setUploadingQuick(false);
     }
@@ -112,26 +204,28 @@ export default function ExpensesView({
 
     setUploadingModal(true);
     try {
+      const preparedFile = await compressImageIfNeeded(file);
       const fd = new FormData();
-      fd.append('file', file);
+      fd.append('file', preparedFile);
       const res = await fetch(`/api/weddings/${weddingId}/upload`, {
         method: 'POST',
         body: fd,
       });
-      const data = await res.json();
-      if (!res.ok) {
-        showToast(data.error || 'Upload failed', 'error');
+      const data = await parseUploadResponse(res);
+      if (!res.ok || !data.url) {
+        showToast(data.error || `Upload failed (HTTP ${res.status})`, 'error');
         return;
       }
       setForm((prev) => ({
         ...prev,
-        receiptUrl: data.url,
-        receiptName: data.fileName,
-        vendor: prev.vendor || `Bill: ${data.fileName}`,
+        receiptUrl: data.url || '',
+        receiptName: data.fileName || preparedFile.name,
+        vendor: prev.vendor || `Bill: ${data.fileName || preparedFile.name}`,
       }));
       showToast('Receipt attached!');
-    } catch {
-      showToast('Failed to upload receipt.', 'error');
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Network error while uploading receipt.';
+      showToast(msg, 'error');
     } finally {
       setUploadingModal(false);
     }
@@ -237,16 +331,66 @@ export default function ExpensesView({
                   Booked by {ex.bookedBy || 'Family'} {ex.notes ? `• ${ex.notes}` : ''}
                 </p>
                 {ex.receiptUrl && (
-                  <a
-                    href={ex.receiptUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1.5 mt-1.5 px-3 py-1 rounded-lg bg-[#FAF6F0] border border-[#E8D8C3] text-xs font-bold text-[#7A1C3A] hover:bg-[#F3ECE1]"
-                  >
-                    <FileText className="w-3.5 h-3.5" />
-                    {ex.receiptName || 'View Bill / Proof'}
-                    <ExternalLink className="w-3 h-3" />
-                  </a>
+                  <div className="mt-2.5 flex items-center gap-3 p-2.5 rounded-xl bg-[#FAF6F0] border border-[#E8D8C3] max-w-md">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setPreviewReceipt({
+                          url: ex.receiptUrl!,
+                          name: ex.receiptName || 'Bill / Proof',
+                          vendor: ex.vendor,
+                        })
+                      }
+                      className="w-14 h-14 rounded-lg overflow-hidden border border-[#E8D8C3] bg-white shrink-0 flex items-center justify-center hover:ring-2 hover:ring-[#7A1C3A] transition cursor-pointer"
+                      title="Preview Bill"
+                    >
+                      {isPdfUrl(ex.receiptUrl, ex.receiptName) ? (
+                        <FileText className="w-6 h-6 text-[#7A1C3A]" />
+                      ) : (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={ex.receiptUrl}
+                          alt={ex.receiptName || ex.vendor}
+                          className="w-full h-full object-cover"
+                        />
+                      )}
+                    </button>
+
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs font-bold text-[#4A1023] truncate">
+                        {ex.receiptName || 'Uploaded Bill / Proof'}
+                      </p>
+                      <div className="flex flex-wrap items-center gap-2 mt-1.5">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setPreviewReceipt({
+                              url: ex.receiptUrl!,
+                              name: ex.receiptName || 'Bill / Proof',
+                              vendor: ex.vendor,
+                            })
+                          }
+                          className="inline-flex items-center gap-1 text-[11px] font-bold text-[#7A1C3A] hover:underline cursor-pointer"
+                        >
+                          <Eye className="w-3 h-3" /> Preview
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDownloadReceipt(ex.receiptUrl!, ex.receiptName)}
+                          className="inline-flex items-center gap-1 text-[11px] font-bold text-stone-600 hover:text-[#4A1023] cursor-pointer"
+                        >
+                          <Download className="w-3 h-3" /> Download
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleShareReceipt(ex.receiptUrl!, ex.vendor)}
+                          className="inline-flex items-center gap-1 text-[11px] font-bold text-stone-600 hover:text-[#4A1023] cursor-pointer"
+                        >
+                          <Share2 className="w-3 h-3" /> Share
+                        </button>
+                      </div>
+                    </div>
+                  </div>
                 )}
               </div>
 
@@ -387,6 +531,78 @@ export default function ExpensesView({
           className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8D8C3] text-sm"
         />
       </FormModal>
+
+      {/* Full Receipt / Bill Preview Modal */}
+      {previewReceipt && (
+        <div
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setPreviewReceipt(null)}
+        >
+          <div
+            className="bg-white rounded-3xl max-w-3xl w-full max-h-[92vh] flex flex-col overflow-hidden shadow-2xl border border-[#E8D8C3]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-5 py-4 border-b border-[#E8D8C3] flex items-center justify-between gap-3 bg-[#FAF6F0]">
+              <div className="min-w-0">
+                <h3 className="font-extrabold text-base text-[#4A1023] truncate">
+                  {previewReceipt.vendor}
+                </h3>
+                <p className="text-xs text-stone-500 truncate">{previewReceipt.name}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPreviewReceipt(null)}
+                className="p-2 rounded-xl hover:bg-stone-200/70 text-stone-600 cursor-pointer"
+                aria-label="Close preview"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-auto bg-stone-900/5 p-4 flex items-center justify-center min-h-[300px]">
+              {isPdfUrl(previewReceipt.url, previewReceipt.name) ? (
+                <iframe
+                  src={previewReceipt.url}
+                  title={previewReceipt.name}
+                  className="w-full h-[65vh] rounded-xl border border-[#E8D8C3] bg-white"
+                />
+              ) : (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={previewReceipt.url}
+                  alt={previewReceipt.name}
+                  className="max-h-[65vh] w-auto object-contain rounded-xl shadow"
+                />
+              )}
+            </div>
+
+            <div className="px-5 py-3.5 border-t border-[#E8D8C3] bg-white flex flex-wrap items-center justify-end gap-2.5">
+              <a
+                href={previewReceipt.url}
+                target="_blank"
+                rel="noreferrer"
+                className="px-4 py-2 rounded-xl border border-[#E8D8C3] text-xs font-bold text-stone-700 hover:bg-[#FAF6F0] inline-flex items-center gap-1.5"
+              >
+                <ExternalLink className="w-3.5 h-3.5" /> Open Original
+              </a>
+              <button
+                type="button"
+                onClick={() => handleShareReceipt(previewReceipt.url, previewReceipt.vendor)}
+                className="px-4 py-2 rounded-xl border border-[#E8D8C3] text-xs font-bold text-[#7A1C3A] hover:bg-[#FAF6F0] inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <Share2 className="w-3.5 h-3.5" /> Share Link
+              </button>
+              <button
+                type="button"
+                onClick={() => handleDownloadReceipt(previewReceipt.url, previewReceipt.name)}
+                className="px-4 py-2 rounded-xl bg-[#7A1C3A] hover:bg-[#5C162E] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <Download className="w-3.5 h-3.5" /> Download
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
