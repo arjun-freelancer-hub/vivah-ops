@@ -18,6 +18,7 @@ export interface GuestRecord {
   phone: string;
   address: string;
   status: 'Pending' | 'Card Printed' | 'Invited' | 'Confirmed' | 'Declined';
+  events?: string[];
   notes: string;
   rsvpCode?: string;
 }

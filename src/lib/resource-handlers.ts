@@ -15,6 +15,7 @@ export const guestHandlers = createCollectionHandlers(
     phone: String(body.phone || '').trim(),
     address: String(body.address || '').trim(),
     status: body.status || 'Pending',
+    events: Array.isArray(body.events) && body.events.length > 0 ? body.events.map(String) : ['Shadi'],
     notes: String(body.notes || '').trim(),
     rsvpCode: generateShortCode(5),
   }),
@@ -26,6 +27,7 @@ export const guestHandlers = createCollectionHandlers(
     if (body.phone !== undefined) update.phone = String(body.phone).trim();
     if (body.address !== undefined) update.address = String(body.address).trim();
     if (body.status !== undefined) update.status = body.status;
+    if (Array.isArray(body.events)) update.events = body.events.map(String);
     if (body.notes !== undefined) update.notes = String(body.notes).trim();
     return update;
   }

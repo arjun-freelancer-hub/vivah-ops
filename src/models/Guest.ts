@@ -8,6 +8,7 @@ export interface IGuest extends Document {
   phone: string;
   address: string;
   status: 'Pending' | 'Card Printed' | 'Invited' | 'Confirmed' | 'Declined';
+  events: string[];
   notes: string;
   rsvpCode: string;
   createdAt: Date;
@@ -27,6 +28,7 @@ const GuestSchema = new Schema<IGuest>(
       enum: ['Pending', 'Card Printed', 'Invited', 'Confirmed', 'Declined'],
       default: 'Pending',
     },
+    events: { type: [String], default: ['Shadi'] },
     notes: { type: String, default: '', trim: true },
     rsvpCode: { type: String, required: true, unique: true, index: true },
   },

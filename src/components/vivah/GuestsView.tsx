@@ -14,6 +14,17 @@ interface Props {
   showToast: (msg: string, type?: 'success' | 'error') => void;
 }
 
+export const INVITATION_EVENTS = [
+  'Engagement',
+  'Tilak',
+  'Haldi',
+  'Mehendi',
+  'Sangeet',
+  'Shadi',
+  'Baraat',
+  'Reception',
+];
+
 const EMPTY_GUEST: Omit<GuestRecord, 'id'> = {
   name: '',
   side: 'Groom',
@@ -21,6 +32,7 @@ const EMPTY_GUEST: Omit<GuestRecord, 'id'> = {
   phone: '',
   address: '',
   status: 'Pending',
+  events: ['Shadi'],
   notes: '',
 };
 
@@ -28,6 +40,7 @@ export default function GuestsView({ guests, onCreate, onUpdate, onDelete, showT
   const [search, setSearch] = useState('');
   const [sideFilter, setSideFilter] = useState('All');
   const [statusFilter, setStatusFilter] = useState('All');
+  const [eventFilter, setEventFilter] = useState('All');
   const [modalOpen, setModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<Omit<GuestRecord, 'id'>>(EMPTY_GUEST);
@@ -40,12 +53,19 @@ export default function GuestsView({ guests, onCreate, onUpdate, onDelete, showT
       g.phone.includes(search);
     const matchesSide = sideFilter === 'All' || g.side === sideFilter;
     const matchesStatus = statusFilter === 'All' || g.status === statusFilter;
-    return matchesSearch && matchesSide && matchesStatus;
+    const guestEvents = g.events && g.events.length > 0 ? g.events : ['Shadi'];
+    const matchesEvent = eventFilter === 'All' || guestEvents.includes(eventFilter);
+    return matchesSearch && matchesSide && matchesStatus && matchesEvent;
   });
+
+  const filteredHeadcount = filtered.reduce((acc, g) => acc + (Number(g.headcount) || 0), 0);
 
   const openAdd = () => {
     setEditingId(null);
-    setForm(EMPTY_GUEST);
+    setForm({
+      ...EMPTY_GUEST,
+      events: eventFilter !== 'All' ? [eventFilter] : ['Shadi'],
+    });
     setModalOpen(true);
   };
 
@@ -58,18 +78,29 @@ export default function GuestsView({ guests, onCreate, onUpdate, onDelete, showT
       phone: g.phone,
       address: g.address,
       status: g.status,
+      events: g.events && g.events.length > 0 ? g.events : ['Shadi'],
       notes: g.notes,
     });
     setModalOpen(true);
   };
 
+  const toggleEvent = (ev: string) => {
+    const current = form.events || [];
+    const next = current.includes(ev) ? current.filter((x) => x !== ev) : [...current, ev];
+    setForm({ ...form, events: next });
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.name.trim()) return;
+    const payload = {
+      ...form,
+      events: form.events && form.events.length > 0 ? form.events : ['Shadi'],
+    };
     if (editingId) {
-      await onUpdate(editingId, form);
+      await onUpdate(editingId, payload);
     } else {
-      await onCreate(form);
+      await onCreate(payload);
     }
     setModalOpen(false);
   };
@@ -86,8 +117,8 @@ export default function GuestsView({ guests, onCreate, onUpdate, onDelete, showT
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Guests & Digital E-Vites"
-        subtitle="Track families, headcount, physical card delivery, and shareable RSVP links."
+        title="Guests & Ceremony Invites"
+        subtitle="Manage invitation lists by ceremony (Engagement, Tilak, Haldi, Shadi, Reception) and share RSVP links."
         actions={
           <button
             onClick={openAdd}
@@ -97,6 +128,32 @@ export default function GuestsView({ guests, onCreate, onUpdate, onDelete, showT
           </button>
         }
       />
+
+      {/* Ceremony / Event Filter Tabs */}
+      <div className="flex flex-wrap items-center gap-2">
+        {['All', ...INVITATION_EVENTS].map((ev) => {
+          const count =
+            ev === 'All'
+              ? guests.length
+              : guests.filter((g) => (g.events?.length ? g.events : ['Shadi']).includes(ev)).length;
+          const active = eventFilter === ev;
+          return (
+            <button
+              key={ev}
+              type="button"
+              onClick={() => setEventFilter(ev)}
+              className={`px-3.5 py-1.5 rounded-full text-xs font-bold border transition cursor-pointer ${
+                active
+                  ? 'bg-[#7A1C3A] text-white border-[#7A1C3A] shadow-xs'
+                  : 'bg-white text-stone-700 border-[#E8D8C3] hover:bg-[#FAF6F0]'
+              }`}
+            >
+              {ev === 'All' ? 'All Ceremonies' : ev}{' '}
+              <span className={active ? 'text-[#F3D06B]' : 'text-stone-400'}>({count})</span>
+            </button>
+          );
+        })}
+      </div>
 
       <FilterBar>
         <SearchField
@@ -126,91 +183,114 @@ export default function GuestsView({ guests, onCreate, onUpdate, onDelete, showT
           <option value="Confirmed">Confirmed</option>
           <option value="Declined">Declined</option>
         </select>
+        <div className="px-3.5 py-2 rounded-xl bg-[#FAF6F0] border border-[#E8D8C3] text-xs font-bold text-[#4A1023] flex items-center">
+          {filtered.length} {filtered.length === 1 ? 'Family' : 'Families'} • {filteredHeadcount}{' '}
+          Plates/Guests
+        </div>
       </FilterBar>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {filtered.map((g) => (
-          <div
-            key={g.id}
-            className="bg-white rounded-2xl p-5 border border-[#E8D8C3] shadow-sm flex flex-col justify-between gap-4"
-          >
-            <div>
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <h3 className="font-bold text-base text-[#4A1023]">{g.name}</h3>
-                  <div className="flex flex-wrap items-center gap-2 mt-1">
-                    <span className="text-xs px-2 py-0.5 rounded-full bg-[#FAF6F0] border border-[#E8D8C3] font-semibold text-[#7A1C3A]">
-                      {g.side} Side
-                    </span>
-                    <span className="text-xs px-2 py-0.5 rounded-full bg-stone-100 font-semibold text-stone-700">
-                      {g.headcount} Guests
-                    </span>
-                    <span
-                      className={`text-xs px-2 py-0.5 rounded-full font-semibold ${
-                        g.status === 'Confirmed'
-                          ? 'bg-emerald-100 text-emerald-800'
-                          : g.status === 'Declined'
-                          ? 'bg-red-100 text-red-800'
-                          : 'bg-amber-100 text-amber-800'
-                      }`}
-                    >
-                      {g.status}
-                    </span>
+        {filtered.map((g) => {
+          const guestEvents = g.events && g.events.length > 0 ? g.events : ['Shadi'];
+          return (
+            <div
+              key={g.id}
+              className="bg-white rounded-2xl p-5 border border-[#E8D8C3] shadow-sm flex flex-col justify-between gap-4"
+            >
+              <div>
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <h3 className="font-bold text-base text-[#4A1023]">{g.name}</h3>
+                    <div className="flex flex-wrap items-center gap-2 mt-1">
+                      <span className="text-xs px-2 py-0.5 rounded-full bg-[#FAF6F0] border border-[#E8D8C3] font-semibold text-[#7A1C3A]">
+                        {g.side} Side
+                      </span>
+                      <span className="text-xs px-2 py-0.5 rounded-full bg-stone-100 font-semibold text-stone-700">
+                        {g.headcount} Guests
+                      </span>
+                      <span
+                        className={`text-xs px-2 py-0.5 rounded-full font-semibold ${
+                          g.status === 'Confirmed'
+                            ? 'bg-emerald-100 text-emerald-800'
+                            : g.status === 'Declined'
+                            ? 'bg-red-100 text-red-800'
+                            : 'bg-amber-100 text-amber-800'
+                        }`}
+                      >
+                        {g.status}
+                      </span>
+                    </div>
                   </div>
+
+                  <CardActions onEdit={() => openEdit(g)} onDelete={() => onDelete(g.id)} />
                 </div>
 
-                <CardActions onEdit={() => openEdit(g)} onDelete={() => onDelete(g.id)} />
-              </div>
+                {/* Invited Ceremonies */}
+                <div className="flex flex-wrap gap-1.5 mt-3">
+                  {guestEvents.map((ev) => (
+                    <span
+                      key={ev}
+                      className="text-[11px] px-2 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-amber-900 font-semibold"
+                    >
+                      {ev}
+                    </span>
+                  ))}
+                </div>
 
-              <div className="mt-3 space-y-1 text-xs text-stone-600">
-                {g.phone && (
-                  <p className="flex items-center gap-1.5">
-                    <Phone className="w-3.5 h-3.5 text-[#D4AF37]" /> {g.phone}
-                  </p>
-                )}
-                {g.address && (
-                  <p className="flex items-center gap-1.5">
-                    <MapPin className="w-3.5 h-3.5 text-[#D4AF37]" /> {g.address}
-                  </p>
-                )}
-                {g.notes && <p className="italic text-stone-500 pt-1">{g.notes}</p>}
-              </div>
-            </div>
-
-            {g.rsvpCode && (
-              <div className="pt-3 border-t border-[#F3ECE1] flex items-center justify-between">
-                <span className="text-[11px] text-stone-400">E-Vite Code: {g.rsvpCode}</span>
-                <button
-                  onClick={() => copyRsvpLink(g)}
-                  className="text-xs font-bold text-[#7A1C3A] hover:underline flex items-center gap-1 cursor-pointer"
-                >
-                  {copiedId === g.id ? (
-                    <>
-                      <Check className="w-3.5 h-3.5 text-emerald-600" /> Copied!
-                    </>
-                  ) : (
-                    <>
-                      <Link2 className="w-3.5 h-3.5" /> Copy E-Vite RSVP Link
-                    </>
+                <div className="mt-3 space-y-1 text-xs text-stone-600">
+                  {g.phone && (
+                    <p className="flex items-center gap-1.5">
+                      <Phone className="w-3.5 h-3.5 text-[#D4AF37]" /> {g.phone}
+                    </p>
                   )}
-                </button>
+                  {g.address && (
+                    <p className="flex items-center gap-1.5">
+                      <MapPin className="w-3.5 h-3.5 text-[#D4AF37]" /> {g.address}
+                    </p>
+                  )}
+                  {g.notes && <p className="italic text-stone-500 pt-1">{g.notes}</p>}
+                </div>
               </div>
-            )}
-          </div>
-        ))}
+
+              {g.rsvpCode && (
+                <div className="pt-3 border-t border-[#F3ECE1] flex items-center justify-between">
+                  <span className="text-[11px] text-stone-400">E-Vite Code: {g.rsvpCode}</span>
+                  <button
+                    onClick={() => copyRsvpLink(g)}
+                    className="text-xs font-bold text-[#7A1C3A] hover:underline flex items-center gap-1 cursor-pointer"
+                  >
+                    {copiedId === g.id ? (
+                      <>
+                        <Check className="w-3.5 h-3.5 text-emerald-600" /> Copied!
+                      </>
+                    ) : (
+                      <>
+                        <Link2 className="w-3.5 h-3.5" /> Copy E-Vite RSVP Link
+                      </>
+                    )}
+                  </button>
+                </div>
+              )}
+            </div>
+          );
+        })}
       </div>
 
       {filtered.length === 0 && (
         <EmptyState
           icon={Users}
-          title={guests.length === 0 ? 'No guests or families added yet' : 'No matching guests'}
+          title={
+            guests.length === 0
+              ? 'No guests or families added yet'
+              : `No guests for ${eventFilter === 'All' ? 'these filters' : eventFilter}`
+          }
           description={
             guests.length === 0
-              ? 'Add families from the Bride, Groom, or Mutual side and generate shareable E-Vite RSVP links.'
-              : 'Try adjusting your search or side/status filters.'
+              ? 'Add families from the Bride, Groom, or Mutual side and choose which ceremonies they are invited to.'
+              : 'Add a family to this ceremony list or switch ceremony tabs above.'
           }
-          actionLabel={guests.length === 0 ? 'Add First Family / Guest' : undefined}
-          onAction={guests.length === 0 ? openAdd : undefined}
+          actionLabel="Add Family / Guest"
+          onAction={openAdd}
         />
       )}
 
@@ -258,6 +338,52 @@ export default function GuestsView({ guests, onCreate, onUpdate, onDelete, showT
             <option value="Declined">Declined</option>
           </select>
         </div>
+
+        {/* Ceremony / Event Invitation Picker */}
+        <div className="p-3.5 rounded-xl bg-[#FAF6F0] border border-[#E8D8C3] space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold uppercase tracking-wider text-[#4A1023]">
+              Invited Ceremonies
+            </span>
+            <button
+              type="button"
+              onClick={() =>
+                setForm({
+                  ...form,
+                  events:
+                    (form.events?.length || 0) === INVITATION_EVENTS.length
+                      ? ['Shadi']
+                      : [...INVITATION_EVENTS],
+                })
+              }
+              className="text-[11px] font-bold text-[#7A1C3A] hover:underline cursor-pointer"
+            >
+              {(form.events?.length || 0) === INVITATION_EVENTS.length
+                ? 'Only Shadi'
+                : 'Select All'}
+            </button>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {INVITATION_EVENTS.map((ev) => {
+              const selected = (form.events || []).includes(ev);
+              return (
+                <button
+                  type="button"
+                  key={ev}
+                  onClick={() => toggleEvent(ev)}
+                  className={`px-3 py-1 rounded-full text-xs font-bold border transition cursor-pointer ${
+                    selected
+                      ? 'bg-[#7A1C3A] text-white border-[#7A1C3A]'
+                      : 'bg-white text-stone-600 border-[#E8D8C3]'
+                  }`}
+                >
+                  {ev}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
         <input
           value={form.phone}
           onChange={(e) => setForm({ ...form, phone: e.target.value })}

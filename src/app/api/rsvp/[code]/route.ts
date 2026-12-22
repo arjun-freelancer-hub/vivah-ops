@@ -24,6 +24,7 @@ export async function GET(_req: NextRequest, { params }: Ctx) {
       side: guest.side,
       headcount: guest.headcount,
       status: guest.status,
+      events: guest.events?.length ? guest.events : ['Shadi'],
       notes: guest.notes,
     },
     wedding: {

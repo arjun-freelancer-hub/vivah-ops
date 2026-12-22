@@ -10,6 +10,7 @@ interface RsvpData {
     side: string;
     headcount: number;
     status: string;
+    events?: string[];
     notes: string;
   };
   wedding: {
@@ -104,6 +105,18 @@ export default function GuestRsvpPage() {
               <div className="text-center">
                 <p className="text-xs uppercase tracking-wider text-stone-500 font-semibold">Warmly Invited</p>
                 <h2 className="text-xl font-bold text-[#4A1023] mt-1">{data.guest.name}</h2>
+                {data.guest.events && data.guest.events.length > 0 && (
+                  <div className="flex flex-wrap items-center justify-center gap-1.5 mt-3">
+                    {data.guest.events.map((ev) => (
+                      <span
+                        key={ev}
+                        className="text-xs px-2.5 py-1 rounded-full bg-[#FAF6F0] border border-[#D4AF37]/50 text-[#7A1C3A] font-bold"
+                      >
+                        {ev}
+                      </span>
+                    ))}
+                  </div>
+                )}
               </div>
 
               {savedMsg && (
