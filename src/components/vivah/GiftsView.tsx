@@ -50,7 +50,7 @@ export default function GiftsView({ gifts, onCreate, onUpdate, onDelete }: Props
             setForm(EMPTY_GIFT);
             setModalOpen(true);
           }}
-          className="px-4 py-2.5 rounded-xl bg-[#7A1C3A] hover:bg-[#5C162E] text-white font-bold text-sm flex items-center gap-2 shadow-md self-start"
+          className="w-full sm:w-auto justify-center px-4 py-2.5 rounded-xl bg-[#7A1C3A] hover:bg-[#5C162E] text-white font-bold text-sm flex items-center gap-2 shadow-md"
         >
           <Plus className="w-4 h-4" /> Add Gift / Shagun
         </button>
@@ -122,7 +122,7 @@ export default function GiftsView({ gifts, onCreate, onUpdate, onDelete }: Props
         <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
           <form
             onSubmit={handleSubmit}
-            className="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl border border-[#E8D8C3]"
+            className="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6 space-y-4 shadow-2xl border border-[#E8D8C3]"
           >
             <h3 className="text-lg font-extrabold text-[#4A1023]">
               {editingId ? 'Edit Gift / Shagun' : 'Add Gift / Shagun'}
@@ -134,7 +134,7 @@ export default function GiftsView({ gifts, onCreate, onUpdate, onDelete }: Props
               placeholder="Recipient (e.g. Samdhi Ji, Sisters) *"
               className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8D8C3] text-sm"
             />
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <input
                 value={form.relation}
                 onChange={(e) => setForm({ ...form, relation: e.target.value })}

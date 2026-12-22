@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { connectDB } from '@/lib/mongodb';
 import { getSessionUser, requireWeddingAccess } from '@/lib/auth';
 import WorkspaceInvite from '@/models/WorkspaceInvite';
-import { generateShortCode } from '@/lib/sample-data';
+import { generateShortCode } from '@/lib/id';
 
 type Ctx = { params: Promise<{ weddingId: string }> };
 

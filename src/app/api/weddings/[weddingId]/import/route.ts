@@ -6,8 +6,7 @@ import ShoppingItem from '@/models/ShoppingItem';
 import Task from '@/models/Task';
 import Expense from '@/models/Expense';
 import Gift from '@/models/Gift';
-import { clearWeddingCollections } from '@/lib/wedding-seed';
-import { generateShortCode } from '@/lib/sample-data';
+import { clearWeddingCollections, generateShortCode } from '@/lib/id';
 
 type Ctx = { params: Promise<{ weddingId: string }> };
 

@@ -17,7 +17,6 @@ import {
   Download,
   Upload,
   Trash2,
-  RotateCcw,
   UserPlus,
   LogOut,
   Plus,
@@ -334,7 +333,7 @@ export default function DashboardPage() {
       {/* Sidebar */}
       <aside
         className={`${
-          mobileMenuOpen ? 'fixed inset-0 top-16 z-20 block overflow-y-auto' : 'hidden'
+          mobileMenuOpen ? 'fixed inset-0 top-16 z-40 flex overflow-y-auto pb-8' : 'hidden'
         } md:flex md:w-72 md:shrink-0 bg-[#4A1023] text-[#FDF8F2] flex-col justify-between shadow-xl`}
       >
         <div className="p-6">
@@ -438,7 +437,6 @@ export default function DashboardPage() {
               <input type="file" accept=".json" onChange={handleImportJSON} className="hidden" />
             </label>
           </div>
-          <div className="flex gap-2">
             <button
               onClick={() =>
                 setConfirmDialog({
@@ -456,33 +454,10 @@ export default function DashboardPage() {
                   },
                 })
               }
-              className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-white/15 hover:bg-red-950/60 text-xs text-stone-300"
+              className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-white/15 hover:bg-red-950/60 text-xs text-stone-300"
             >
-              <Trash2 className="w-3.5 h-3.5" /> Clear Data
+              <Trash2 className="w-3.5 h-3.5" /> Clear All Data
             </button>
-            <button
-              onClick={() =>
-                setConfirmDialog({
-                  title: 'Load Sample Demo Data?',
-                  message: 'Replaces current lists with realistic Indian wedding sample data.',
-                  onConfirm: async () => {
-                    await fetch(`/api/weddings/${activeWeddingId}`, {
-                      method: 'PATCH',
-                      headers: { 'Content-Type': 'application/json' },
-                      body: JSON.stringify({ action: 'load_sample' }),
-                    });
-                    setConfirmDialog(null);
-                    await loadWorkspace(activeWeddingId);
-                    showToast('Sample wedding data loaded!');
-                  },
-                })
-              }
-              className="px-2.5 py-2 rounded-lg border border-white/15 hover:bg-white/10 text-xs text-stone-300"
-              title="Reload Sample Data"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-            </button>
-          </div>
 
           <div className="pt-2 border-t border-white/10 flex items-center justify-between text-xs">
             <span className="truncate text-[#E8D8C3]">{user?.name}</span>
@@ -497,7 +472,7 @@ export default function DashboardPage() {
       </aside>
 
       {/* Main Content */}
-      <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full overflow-x-hidden">
+      <main className="flex-1 p-3 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full min-w-0 overflow-x-hidden">
         {workspace && activeTab === 'dashboard' && (
           <DashboardView
             data={workspace}

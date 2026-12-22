@@ -283,15 +283,15 @@ export default function DashboardView({ data, stats, setActiveTab, onUpdateDetai
               .map((task) => (
                 <div
                   key={task.id}
-                  className="p-3.5 rounded-xl bg-[#FAF6F0] border border-[#E8D8C3] flex items-center justify-between gap-3"
+                  className="p-3.5 rounded-xl bg-[#FAF6F0] border border-[#E8D8C3] flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3"
                 >
-                  <div>
-                    <p className="font-semibold text-sm text-[#2D1E1E]">{task.title}</p>
+                  <div className="min-w-0">
+                    <p className="font-semibold text-sm text-[#2D1E1E] break-words">{task.title}</p>
                     <p className="text-xs text-stone-500 mt-0.5">
                       {task.ceremony} • Assigned to {task.assignee || 'Unassigned'}
                     </p>
                   </div>
-                  <span className="text-xs px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 font-semibold shrink-0 flex items-center gap-1">
+                  <span className="text-xs px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 font-semibold self-start sm:self-center shrink-0 flex items-center gap-1">
                     <Clock className="w-3 h-3" />
                     {task.deadline || 'TBD'}
                   </span>

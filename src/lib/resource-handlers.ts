@@ -4,7 +4,7 @@ import Task from '@/models/Task';
 import Expense from '@/models/Expense';
 import Gift from '@/models/Gift';
 import { createCollectionHandlers } from '@/lib/crud-handler';
-import { generateShortCode } from '@/lib/sample-data';
+import { generateShortCode } from '@/lib/id';
 
 export const guestHandlers = createCollectionHandlers(
   Guest,

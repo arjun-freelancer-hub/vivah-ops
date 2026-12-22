@@ -8,7 +8,7 @@ import Expense from '@/models/Expense';
 import Gift from '@/models/Gift';
 import WorkspaceInvite from '@/models/WorkspaceInvite';
 import User from '@/models/User';
-import { clearWeddingCollections, seedWeddingCollections } from '@/lib/wedding-seed';
+import { clearWeddingCollections } from '@/lib/id';
 
 type Ctx = { params: Promise<{ weddingId: string }> };
 
@@ -90,15 +90,6 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
       return NextResponse.json({ error: 'Only owner or planner can clear all data' }, { status: 403 });
     }
     await clearWeddingCollections(weddingId);
-    return NextResponse.json({ ok: true });
-  }
-
-  if (body.action === 'load_sample') {
-    if (access.role !== 'owner' && access.role !== 'planner') {
-      return NextResponse.json({ error: 'Only owner or planner can load sample data' }, { status: 403 });
-    }
-    await clearWeddingCollections(weddingId);
-    await seedWeddingCollections(weddingId);
     return NextResponse.json({ ok: true });
   }
 

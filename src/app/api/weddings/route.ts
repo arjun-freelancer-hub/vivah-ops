@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from 'next/server';
 import { connectDB } from '@/lib/mongodb';
 import { getSessionUser } from '@/lib/auth';
 import Wedding from '@/models/Wedding';
-import { seedWeddingCollections } from '@/lib/wedding-seed';
 
 export async function GET() {
   const session = await getSessionUser();
@@ -44,7 +43,6 @@ export async function POST(req: NextRequest) {
     const weddingDate = String(body.weddingDate || '2027-02-18').trim();
     const city = String(body.city || 'Patna & Jaipur').trim();
     const totalBudget = Number(body.totalBudget) || 2500000;
-    const withSampleData = body.withSampleData === true;
 
     if (!coupleName) {
       return NextResponse.json({ error: 'Couple name is required.' }, { status: 400 });
@@ -59,10 +57,6 @@ export async function POST(req: NextRequest) {
       ownerId: session.userId,
       members: [{ userId: session.userId, role: 'owner', joinedAt: new Date() }],
     });
-
-    if (withSampleData) {
-      await seedWeddingCollections(wedding._id.toString());
-    }
 
     return NextResponse.json(
       {

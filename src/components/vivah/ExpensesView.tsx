@@ -76,7 +76,7 @@ export default function ExpensesView({
             setForm(EMPTY_EXPENSE);
             setModalOpen(true);
           }}
-          className="px-4 py-2.5 rounded-xl bg-[#7A1C3A] hover:bg-[#5C162E] text-white font-bold text-sm flex items-center gap-2 shadow-md self-start"
+          className="w-full sm:w-auto justify-center px-4 py-2.5 rounded-xl bg-[#7A1C3A] hover:bg-[#5C162E] text-white font-bold text-sm flex items-center gap-2 shadow-md"
         >
           <Plus className="w-4 h-4" /> Add Vendor Expense
         </button>
@@ -135,8 +135,8 @@ export default function ExpensesView({
                 </p>
               </div>
 
-              <div className="flex flex-wrap items-center gap-4">
-                <div className="text-right">
+              <div className="flex flex-wrap items-center justify-between sm:justify-end gap-4 w-full md:w-auto pt-3 md:pt-0 border-t md:border-t-0 border-[#F3ECE1]">
+                <div className="text-left sm:text-right">
                   <p className="text-xs text-stone-500">Total / Paid / Due</p>
                   <p className="text-sm font-bold text-[#4A1023]">
                     {formatINR(ex.totalCost)}{' '}
@@ -179,12 +179,12 @@ export default function ExpensesView({
         <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
           <form
             onSubmit={handleSubmit}
-            className="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl border border-[#E8D8C3]"
+            className="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6 space-y-4 shadow-2xl border border-[#E8D8C3]"
           >
             <h3 className="text-lg font-extrabold text-[#4A1023]">
               {editingId ? 'Edit Vendor Expense' : 'Add Vendor Expense'}
             </h3>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <select
                 value={form.category}
                 onChange={(e) => setForm({ ...form, category: e.target.value })}
