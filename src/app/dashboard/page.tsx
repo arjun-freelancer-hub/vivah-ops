@@ -14,9 +14,6 @@ import {
   Sparkles,
   Menu,
   X,
-  Download,
-  Upload,
-  Trash2,
   UserPlus,
   LogOut,
   Plus,
@@ -46,11 +43,6 @@ export default function DashboardPage() {
   const [newCity, setNewCity] = useState('Patna & Jaipur');
   const [newDate, setNewDate] = useState('2027-02-18');
   const [toast, setToast] = useState<{ msg: string; type: 'success' | 'error' } | null>(null);
-  const [confirmDialog, setConfirmDialog] = useState<{
-    title: string;
-    message: string;
-    onConfirm: () => Promise<void>;
-  } | null>(null);
 
   const showToast = useCallback((msg: string, type: 'success' | 'error' = 'success') => {
     setToast({ msg, type });
@@ -206,39 +198,6 @@ export default function DashboardPage() {
     }
   };
 
-  const handleExportJSON = () => {
-    if (!workspace) return;
-    const blob = new Blob([JSON.stringify(workspace, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `VivahOps_${workspace.weddingDetails.coupleName.replace(/\s+/g, '_')}.json`;
-    a.click();
-    showToast('Backup downloaded as JSON!');
-  };
-
-  const handleImportJSON = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file || !activeWeddingId) return;
-    const reader = new FileReader();
-    reader.onload = async (ev) => {
-      try {
-        const parsed = JSON.parse(String(ev.target?.result || '{}'));
-        const res = await fetch(`/api/weddings/${activeWeddingId}/import`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(parsed),
-        });
-        if (!res.ok) throw new Error();
-        await loadWorkspace(activeWeddingId);
-        showToast('Backup restored to MongoDB!');
-      } catch {
-        showToast('Invalid backup file format.', 'error');
-      }
-    };
-    reader.readAsText(file);
-  };
-
   if (loading) {
     return (
       <div className="min-h-screen bg-[#FAF6F0] flex items-center justify-center text-[#5C162E] font-bold">
@@ -283,29 +242,6 @@ export default function DashboardPage() {
         >
           <Sparkles className="w-5 h-5 text-[#D4AF37]" />
           <span className="font-medium text-sm">{toast.msg}</span>
-        </div>
-      )}
-
-      {confirmDialog && (
-        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-[#E8D8C3]">
-            <h3 className="text-xl font-bold text-[#5C162E] mb-2">{confirmDialog.title}</h3>
-            <p className="text-stone-600 text-sm mb-6">{confirmDialog.message}</p>
-            <div className="flex justify-end gap-3">
-              <button
-                onClick={() => setConfirmDialog(null)}
-                className="px-4 py-2 rounded-xl text-sm font-medium text-stone-600 hover:bg-stone-100"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={confirmDialog.onConfirm}
-                className="px-5 py-2 rounded-xl text-sm font-semibold bg-[#7A1C3A] text-white hover:bg-[#5C162E]"
-              >
-                Yes, Proceed
-              </button>
-            </div>
-          </div>
         </div>
       )}
 
@@ -421,46 +357,10 @@ export default function DashboardPage() {
           </nav>
         </div>
 
-        {/* Bottom Controls */}
-        <div className="p-6 border-t border-white/10 space-y-2.5 bg-[#3B0C1B]">
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              onClick={handleExportJSON}
-              className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-medium text-white"
-            >
-              <Download className="w-3.5 h-3.5 text-[#D4AF37]" />
-              Backup
-            </button>
-            <label className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-medium text-white cursor-pointer">
-              <Upload className="w-3.5 h-3.5 text-[#D4AF37]" />
-              Restore
-              <input type="file" accept=".json" onChange={handleImportJSON} className="hidden" />
-            </label>
-          </div>
-            <button
-              onClick={() =>
-                setConfirmDialog({
-                  title: 'Clear All Lists?',
-                  message: 'This clears guests, shopping, tasks, expenses, and gifts from MongoDB.',
-                  onConfirm: async () => {
-                    await fetch(`/api/weddings/${activeWeddingId}`, {
-                      method: 'PATCH',
-                      headers: { 'Content-Type': 'application/json' },
-                      body: JSON.stringify({ action: 'clear_all' }),
-                    });
-                    setConfirmDialog(null);
-                    await loadWorkspace(activeWeddingId);
-                    showToast('All lists cleared!');
-                  },
-                })
-              }
-              className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-white/15 hover:bg-red-950/60 text-xs text-stone-300"
-            >
-              <Trash2 className="w-3.5 h-3.5" /> Clear All Data
-            </button>
-
-          <div className="pt-2 border-t border-white/10 flex items-center justify-between text-xs">
-            <span className="truncate text-[#E8D8C3]">{user?.name}</span>
+        {/* Bottom Account Bar */}
+        <div className="p-6 border-t border-white/10 bg-[#3B0C1B]">
+          <div className="flex items-center justify-between text-xs">
+            <span className="truncate text-[#E8D8C3] font-medium">{user?.name}</span>
             <button
               onClick={handleLogout}
               className="flex items-center gap-1 text-red-300 hover:text-white font-semibold"
