@@ -13,7 +13,6 @@ function RegisterForm() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
-  const [coupleName, setCoupleName] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
@@ -31,7 +30,6 @@ function RegisterForm() {
           name,
           email,
           phone,
-          coupleName,
           password,
           inviteToken,
         }),
@@ -42,7 +40,7 @@ function RegisterForm() {
         setLoading(false);
         return;
       }
-      router.push('/dashboard');
+      router.push(data.needsSetup ? '/setup' : '/dashboard');
       router.refresh();
     } catch {
       setError('Network error. Please try again.');
@@ -61,7 +59,7 @@ function RegisterForm() {
           <p className="text-xs text-[#E8C872] mt-1">
             {inviteToken
               ? 'Register to join the invited wedding workspace'
-              : 'Launch your local wedding SaaS command center'}
+              : 'Create your account, then set up your Vivah step-by-step'}
           </p>
         </div>
 
@@ -90,7 +88,7 @@ function RegisterForm() {
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="e.g. Arjun Sharma"
+                placeholder="e.g. Arjun Kumar"
                 className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-[#E8D8C3] focus:outline-none focus:ring-2 focus:ring-[#7A1C3A] text-sm"
               />
             </div>
@@ -129,21 +127,6 @@ function RegisterForm() {
             </div>
           </div>
 
-          {!inviteToken && (
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-stone-600 mb-1">
-                Couple / Wedding Name
-              </label>
-              <input
-                type="text"
-                value={coupleName}
-                onChange={(e) => setCoupleName(e.target.value)}
-                placeholder="e.g. Aarav & Ananya"
-                className="w-full px-4 py-2.5 rounded-xl border border-[#E8D8C3] focus:outline-none focus:ring-2 focus:ring-[#7A1C3A] text-sm"
-              />
-            </div>
-          )}
-
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-stone-600 mb-1">
               Password (min 6 chars)
@@ -175,7 +158,7 @@ function RegisterForm() {
             disabled={loading}
             className="w-full py-3 rounded-xl bg-[#7A1C3A] hover:bg-[#5C162E] text-white font-bold text-sm flex items-center justify-center gap-2 transition shadow-md disabled:opacity-60"
           >
-            {loading ? 'Creating Account...' : 'Create Account & Start'}
+            {loading ? 'Creating Account...' : 'Continue to Setup'}
             <ArrowRight className="w-4 h-4" />
           </button>
 

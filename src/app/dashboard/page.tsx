@@ -76,8 +76,13 @@ export default function DashboardPage() {
       }
       const data = await res.json();
       setUser(data.user);
-      setWeddings(data.weddings || []);
-      const firstId = data.weddings?.[0]?.id || '';
+      const userWeddings = data.weddings || [];
+      if (userWeddings.length === 0) {
+        router.push('/setup');
+        return;
+      }
+      setWeddings(userWeddings);
+      const firstId = userWeddings[0]?.id || '';
       setActiveWeddingId((prev) => prev || firstId);
       if (firstId) {
         await loadWorkspace(firstId);

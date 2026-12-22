@@ -44,7 +44,7 @@ export async function POST(req: NextRequest) {
     const weddingDate = String(body.weddingDate || '2027-02-18').trim();
     const city = String(body.city || 'Patna & Jaipur').trim();
     const totalBudget = Number(body.totalBudget) || 2500000;
-    const withSampleData = body.withSampleData !== false;
+    const withSampleData = body.withSampleData === true;
 
     if (!coupleName) {
       return NextResponse.json({ error: 'Couple name is required.' }, { status: 400 });

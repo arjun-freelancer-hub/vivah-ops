@@ -4,7 +4,6 @@ import User from '@/models/User';
 import Wedding from '@/models/Wedding';
 import WorkspaceInvite from '@/models/WorkspaceInvite';
 import { hashPassword, signSessionToken, SESSION_COOKIE_NAME } from '@/lib/auth';
-import { seedWeddingCollections } from '@/lib/wedding-seed';
 
 export async function POST(req: NextRequest) {
   try {
@@ -15,7 +14,6 @@ export async function POST(req: NextRequest) {
     const password = String(body.password || '');
     const phone = String(body.phone || '').trim();
     const inviteToken = body.inviteToken ? String(body.inviteToken).trim() : '';
-    const coupleName = String(body.coupleName || '').trim();
 
     if (!name || !email || password.length < 6) {
       return NextResponse.json(
@@ -53,20 +51,6 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    if (!joinedWeddingId) {
-      const defaultWedding = await Wedding.create({
-        coupleName: coupleName || `${name.split(' ')[0]}'s Vivah`,
-        weddingDate: '2027-02-18',
-        city: 'Patna & Jaipur',
-        totalBudget: 2500000,
-        plan: 'free',
-        ownerId: user._id,
-        members: [{ userId: user._id, role: 'owner', joinedAt: new Date() }],
-      });
-      await seedWeddingCollections(defaultWedding._id.toString());
-      joinedWeddingId = defaultWedding._id.toString();
-    }
-
     const token = await signSessionToken({
       userId: user._id.toString(),
       email: user.email,
@@ -77,6 +61,7 @@ export async function POST(req: NextRequest) {
       {
         user: { id: user._id.toString(), name: user.name, email: user.email, phone: user.phone },
         defaultWeddingId: joinedWeddingId,
+        needsSetup: !joinedWeddingId,
       },
       { status: 201 }
     );
