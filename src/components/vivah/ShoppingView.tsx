@@ -41,6 +41,7 @@ export default function ShoppingView({ shopping, onCreate, onUpdate, onDelete }:
   const [statusFilter, setStatusFilter] = useState('All');
   const [modalOpen, setModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [form, setForm] = useState(EMPTY_ITEM);
 
   const openAdd = () => {
@@ -148,10 +149,16 @@ export default function ShoppingView({ shopping, onCreate, onUpdate, onDelete }:
               <span className="text-xs text-stone-400">Status</span>
               <select
                 value={s.status}
-                onChange={(e) =>
-                  onUpdate(s.id, { status: e.target.value as ShoppingRecord['status'] })
-                }
-                className="text-xs font-bold px-2.5 py-1 rounded-lg border border-[#E8D8C3] bg-[#FAF6F0]"
+                disabled={updatingId === s.id}
+                onChange={async (e) => {
+                  setUpdatingId(s.id);
+                  try {
+                    await onUpdate(s.id, { status: e.target.value as ShoppingRecord['status'] });
+                  } finally {
+                    setUpdatingId(null);
+                  }
+                }}
+                className="text-xs font-bold px-2.5 py-1 rounded-lg border border-[#E8D8C3] bg-[#FAF6F0] disabled:opacity-50"
               >
                 <option value="To Buy">To Buy</option>
                 <option value="Ordered">Ordered</option>

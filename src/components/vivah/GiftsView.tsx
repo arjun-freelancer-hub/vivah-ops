@@ -24,6 +24,7 @@ const EMPTY_GIFT: Omit<GiftRecord, 'id'> = {
 export default function GiftsView({ gifts, onCreate, onUpdate, onDelete }: Props) {
   const [modalOpen, setModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [form, setForm] = useState(EMPTY_GIFT);
 
   const openAdd = () => {
@@ -95,10 +96,16 @@ export default function GiftsView({ gifts, onCreate, onUpdate, onDelete }: Props
               <span className="text-xs text-stone-400">Preparation</span>
               <select
                 value={gf.status}
-                onChange={(e) =>
-                  onUpdate(gf.id, { status: e.target.value as GiftRecord['status'] })
-                }
-                className="text-xs font-bold px-2.5 py-1 rounded-lg border border-[#E8D8C3] bg-[#FAF6F0]"
+                disabled={updatingId === gf.id}
+                onChange={async (e) => {
+                  setUpdatingId(gf.id);
+                  try {
+                    await onUpdate(gf.id, { status: e.target.value as GiftRecord['status'] });
+                  } finally {
+                    setUpdatingId(null);
+                  }
+                }}
+                className="text-xs font-bold px-2.5 py-1 rounded-lg border border-[#E8D8C3] bg-[#FAF6F0] disabled:opacity-50"
               >
                 <option value="Pending">Pending</option>
                 <option value="Purchased">Purchased</option>

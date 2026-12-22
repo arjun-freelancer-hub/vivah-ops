@@ -29,6 +29,7 @@ export default function TasksView({ tasks, onCreate, onUpdate, onDelete }: Props
   const [statusFilter, setStatusFilter] = useState('All');
   const [modalOpen, setModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [form, setForm] = useState(EMPTY_TASK);
 
   const openAdd = () => {
@@ -131,10 +132,16 @@ export default function TasksView({ tasks, onCreate, onUpdate, onDelete }: Props
             <div className="flex items-center gap-2">
               <select
                 value={t.status}
-                onChange={(e) =>
-                  onUpdate(t.id, { status: e.target.value as TaskRecord['status'] })
-                }
-                className={`text-xs font-bold px-3 py-2 rounded-xl border ${
+                disabled={updatingId === t.id}
+                onChange={async (e) => {
+                  setUpdatingId(t.id);
+                  try {
+                    await onUpdate(t.id, { status: e.target.value as TaskRecord['status'] });
+                  } finally {
+                    setUpdatingId(null);
+                  }
+                }}
+                className={`text-xs font-bold px-3 py-2 rounded-xl border disabled:opacity-50 ${
                   t.status === 'Completed'
                     ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
                     : 'bg-[#FAF6F0] border-[#E8D8C3] text-stone-800'

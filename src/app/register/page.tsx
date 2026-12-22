@@ -3,7 +3,7 @@
 import React, { useState, Suspense } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Heart, Lock, Mail, User, Phone, Sparkles, ArrowRight, Eye, EyeOff } from 'lucide-react';
+import { Heart, Lock, Mail, User, Phone, Sparkles, ArrowRight, Eye, EyeOff, Loader2 } from 'lucide-react';
 
 function RegisterForm() {
   const router = useRouter();
@@ -156,10 +156,11 @@ function RegisterForm() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-3 rounded-xl bg-[#7A1C3A] hover:bg-[#5C162E] text-white font-bold text-sm flex items-center justify-center gap-2 transition shadow-md disabled:opacity-60"
+            className="w-full py-3 rounded-xl bg-[#7A1C3A] hover:bg-[#5C162E] text-white font-bold text-sm flex items-center justify-center gap-2 transition shadow-md disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
           >
+            {loading && <Loader2 className="w-4 h-4 animate-spin" />}
             {loading ? 'Creating Account...' : 'Continue to Setup'}
-            <ArrowRight className="w-4 h-4" />
+            {!loading && <ArrowRight className="w-4 h-4" />}
           </button>
 
           <p className="text-center text-sm text-stone-600 pt-1">

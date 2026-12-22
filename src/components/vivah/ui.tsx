@@ -1,7 +1,7 @@
 'use client';
 
-import React from 'react';
-import { Edit3, Search, Trash2, X } from 'lucide-react';
+import React, { useState } from 'react';
+import { Edit3, Loader2, Search, Trash2, X } from 'lucide-react';
 
 export function PageHeader({
   title,
@@ -30,14 +30,27 @@ export function CardActions({
   onDelete,
 }: {
   onEdit: () => void;
-  onDelete: () => void;
+  onDelete: () => Promise<void> | void;
 }) {
+  const [deleting, setDeleting] = useState(false);
+
+  const handleDelete = async () => {
+    if (deleting) return;
+    setDeleting(true);
+    try {
+      await onDelete();
+    } finally {
+      setDeleting(false);
+    }
+  };
+
   return (
     <div className="flex items-center gap-1 shrink-0">
       <button
         type="button"
         onClick={onEdit}
-        className="p-2 rounded-lg hover:bg-stone-100 text-stone-500 transition cursor-pointer"
+        disabled={deleting}
+        className="p-2 rounded-lg hover:bg-stone-100 text-stone-500 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
         title="Edit"
         aria-label="Edit"
       >
@@ -45,12 +58,13 @@ export function CardActions({
       </button>
       <button
         type="button"
-        onClick={onDelete}
-        className="p-2 rounded-lg hover:bg-red-50 text-red-500 transition cursor-pointer"
+        onClick={handleDelete}
+        disabled={deleting}
+        className="p-2 rounded-lg hover:bg-red-50 text-red-500 transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
         title="Delete"
         aria-label="Delete"
       >
-        <Trash2 className="w-4 h-4" />
+        {deleting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
       </button>
     </div>
   );
@@ -98,15 +112,28 @@ export function FormModal({
   title: string;
   submitLabel: string;
   onClose: () => void;
-  onSubmit: (e: React.FormEvent) => void;
+  onSubmit: (e: React.FormEvent) => Promise<void> | void;
   children: React.ReactNode;
 }) {
+  const [submitting, setSubmitting] = useState(false);
+
   if (!open) return null;
+
+  const handleFormSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (submitting) return;
+    setSubmitting(true);
+    try {
+      await onSubmit(e);
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   return (
     <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
       <form
-        onSubmit={onSubmit}
+        onSubmit={handleFormSubmit}
         className="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6 space-y-4 shadow-2xl border border-[#E8D8C3]"
       >
         <div className="flex items-center justify-between">
@@ -114,7 +141,8 @@ export function FormModal({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg hover:bg-stone-100 text-stone-400 hover:text-stone-600 cursor-pointer"
+            disabled={submitting}
+            className="p-1.5 rounded-lg hover:bg-stone-100 text-stone-400 hover:text-stone-600 cursor-pointer disabled:opacity-40"
             aria-label="Close"
           >
             <X className="w-4 h-4" />
@@ -127,15 +155,18 @@ export function FormModal({
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 rounded-xl text-sm text-stone-600 hover:bg-stone-100 cursor-pointer"
+            disabled={submitting}
+            className="px-4 py-2 rounded-xl text-sm text-stone-600 hover:bg-stone-100 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
           >
             Cancel
           </button>
           <button
             type="submit"
-            className="px-5 py-2 rounded-xl bg-[#7A1C3A] hover:bg-[#5C162E] text-white font-bold text-sm cursor-pointer transition"
+            disabled={submitting}
+            className="px-5 py-2 rounded-xl bg-[#7A1C3A] hover:bg-[#5C162E] text-white font-bold text-sm cursor-pointer transition inline-flex items-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
           >
-            {submitLabel}
+            {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
+            {submitting ? 'Saving...' : submitLabel}
           </button>
         </div>
       </form>

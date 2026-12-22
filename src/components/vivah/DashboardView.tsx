@@ -6,7 +6,6 @@ import {
   ShoppingBag,
   ClipboardCheck,
   Wallet,
-  Gift,
   Edit3,
   Check,
   Calendar,
@@ -14,6 +13,7 @@ import {
   Sparkles,
   ChevronRight,
   Clock,
+  Loader2,
 } from 'lucide-react';
 import type { WeddingWorkspaceData } from '@/types/vivah';
 import { formatINR, type ComputedStats } from '@/lib/formatters';
@@ -59,6 +59,7 @@ function ProgressBar({
 
 export default function DashboardView({ data, stats, setActiveTab, onUpdateDetails }: Props) {
   const [editingHeader, setEditingHeader] = useState(false);
+  const [savingHeader, setSavingHeader] = useState(false);
   const [form, setForm] = useState({
     coupleName: data.weddingDetails.coupleName,
     weddingDate: data.weddingDetails.weddingDate,
@@ -67,8 +68,14 @@ export default function DashboardView({ data, stats, setActiveTab, onUpdateDetai
   });
 
   const handleSave = async () => {
-    await onUpdateDetails(form);
-    setEditingHeader(false);
+    if (savingHeader) return;
+    setSavingHeader(true);
+    try {
+      await onUpdateDetails(form);
+      setEditingHeader(false);
+    } finally {
+      setSavingHeader(false);
+    }
   };
 
   const daysLeft = Math.ceil(
@@ -144,9 +151,15 @@ export default function DashboardView({ data, stats, setActiveTab, onUpdateDetai
             {editingHeader ? (
               <button
                 onClick={handleSave}
-                className="px-4 py-3 rounded-2xl bg-[#D4AF37] text-[#3B0D1C] font-bold text-sm flex items-center gap-1.5 shadow"
+                disabled={savingHeader}
+                className="px-4 py-3 rounded-2xl bg-[#D4AF37] text-[#3B0D1C] font-bold text-sm flex items-center gap-1.5 shadow cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
               >
-                <Check className="w-4 h-4" /> Save
+                {savingHeader ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <Check className="w-4 h-4" />
+                )}
+                {savingHeader ? 'Saving...' : 'Save'}
               </button>
             ) : (
               <button
@@ -318,24 +331,73 @@ export default function DashboardView({ data, stats, setActiveTab, onUpdateDetai
         </div>
       </div>
 
-      {/* Quick Budget Summary Strip */}
-      <div className="bg-white rounded-2xl p-6 border border-[#E8D8C3] shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-xl bg-[#FAF6F0] border border-[#E8D8C3] text-[#7A1C3A] flex items-center justify-center">
-            <Gift className="w-5 h-5" />
-          </div>
+      {/* Budget & Expense Overview */}
+      <div className="bg-white rounded-2xl p-6 border border-[#E8D8C3] shadow-sm space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
-            <p className="text-xs font-bold uppercase text-stone-500">Total Wedding Budget</p>
-            <p className="text-xl font-extrabold text-[#4A1023]">
+            <h3 className="font-bold text-lg text-[#4A1023]">Expense & Budget Overview</h3>
+            <p className="text-xs text-stone-500">
+              Compare your target budget, committed vendor quotes, and actual amount paid so far.
+            </p>
+          </div>
+          <button
+            onClick={() => setActiveTab('expenses')}
+            className="text-xs font-bold text-[#7A1C3A] flex items-center gap-1 hover:underline self-start sm:self-center cursor-pointer"
+          >
+            Manage Expenses <ChevronRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+
+        <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+          <div className="p-3.5 rounded-xl bg-[#FAF6F0] border border-[#E8D8C3]">
+            <p className="text-[11px] font-bold uppercase text-stone-500">Target Budget</p>
+            <p className="text-lg font-extrabold text-[#4A1023] mt-1">
               {formatINR(data.weddingDetails.totalBudget)}
             </p>
           </div>
+          <div className="p-3.5 rounded-xl bg-[#FAF6F0] border border-[#E8D8C3]">
+            <p className="text-[11px] font-bold uppercase text-stone-500">Committed Expense</p>
+            <p className="text-lg font-extrabold text-[#7A1C3A] mt-1">
+              {formatINR(stats.totalCommitted)}
+            </p>
+          </div>
+          <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200">
+            <p className="text-[11px] font-bold uppercase text-emerald-700">Actual Paid</p>
+            <p className="text-lg font-extrabold text-emerald-800 mt-1">
+              {formatINR(stats.totalPaid)}
+            </p>
+          </div>
+          <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200">
+            <p className="text-[11px] font-bold uppercase text-amber-700">Balance Due</p>
+            <p className="text-lg font-extrabold text-amber-800 mt-1">
+              {formatINR(stats.totalDue)}
+            </p>
+          </div>
+          <div className="col-span-2 lg:col-span-1 p-3.5 rounded-xl bg-[#FAF6F0] border border-[#E8D8C3]">
+            <p className="text-[11px] font-bold uppercase text-stone-500">Unallocated</p>
+            <p
+              className={`text-lg font-extrabold mt-1 ${
+                stats.budgetRemaining < 0 ? 'text-red-600' : 'text-emerald-700'
+              }`}
+            >
+              {formatINR(stats.budgetRemaining)}
+            </p>
+          </div>
         </div>
-        <div className="text-sm text-stone-600">
-          Remaining unallocated:{' '}
-          <strong className={stats.budgetRemaining < 0 ? 'text-red-600' : 'text-emerald-700'}>
-            {formatINR(stats.budgetRemaining)}
-          </strong>
+
+        <div className="space-y-2.5 pt-1">
+          <ProgressBar
+            label="Committed vs Target Budget"
+            current={stats.totalCommitted}
+            total={data.weddingDetails.totalBudget}
+            color="bg-[#7A1C3A]"
+          />
+          <ProgressBar
+            label="Actual Paid vs Committed Expense"
+            current={stats.totalPaid}
+            total={stats.totalCommitted}
+            color="bg-emerald-600"
+          />
         </div>
       </div>
     </div>

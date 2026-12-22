@@ -17,6 +17,7 @@ import {
   UserPlus,
   LogOut,
   Plus,
+  Loader2,
 } from 'lucide-react';
 import type { WeddingSummary, WeddingWorkspaceData } from '@/types/vivah';
 import type { ComputedStats } from '@/lib/formatters';
@@ -39,6 +40,8 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [inviteModalOpen, setInviteModalOpen] = useState(false);
   const [newWeddingOpen, setNewWeddingOpen] = useState(false);
+  const [creatingWedding, setCreatingWedding] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
   const [newCoupleName, setNewCoupleName] = useState('');
   const [newCity, setNewCity] = useState('Patna & Jaipur');
   const [newDate, setNewDate] = useState('2027-02-18');
@@ -172,29 +175,42 @@ export default function DashboardPage() {
   };
 
   const handleLogout = async () => {
-    await fetch('/api/auth/logout', { method: 'POST' });
-    router.push('/login');
+    if (loggingOut) return;
+    setLoggingOut(true);
+    try {
+      await fetch('/api/auth/logout', { method: 'POST' });
+      router.push('/login');
+    } finally {
+      setLoggingOut(false);
+    }
   };
 
   const handleCreateWedding = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newCoupleName.trim()) return;
-    const res = await fetch('/api/weddings', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        coupleName: newCoupleName,
-        city: newCity,
-        weddingDate: newDate,
-      }),
-    });
-    if (res.ok) {
-      const d = await res.json();
-      setWeddings((prev) => [d.wedding, ...prev]);
-      setActiveWeddingId(d.wedding.id);
-      setNewWeddingOpen(false);
-      setNewCoupleName('');
-      showToast('New Vivah workspace created!');
+    if (!newCoupleName.trim() || creatingWedding) return;
+    setCreatingWedding(true);
+    try {
+      const res = await fetch('/api/weddings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          coupleName: newCoupleName,
+          city: newCity,
+          weddingDate: newDate,
+        }),
+      });
+      if (res.ok) {
+        const d = await res.json();
+        setWeddings((prev) => [d.wedding, ...prev]);
+        setActiveWeddingId(d.wedding.id);
+        setNewWeddingOpen(false);
+        setNewCoupleName('');
+        showToast('New Vivah workspace created!');
+      } else {
+        showToast('Failed to create workspace', 'error');
+      }
+    } finally {
+      setCreatingWedding(false);
     }
   };
 
@@ -363,9 +379,15 @@ export default function DashboardPage() {
             <span className="truncate text-[#E8D8C3] font-medium">{user?.name}</span>
             <button
               onClick={handleLogout}
-              className="flex items-center gap-1 text-red-300 hover:text-white font-semibold"
+              disabled={loggingOut}
+              className="flex items-center gap-1 text-red-300 hover:text-white font-semibold cursor-pointer disabled:opacity-50"
             >
-              <LogOut className="w-3.5 h-3.5" /> Logout
+              {loggingOut ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <LogOut className="w-3.5 h-3.5" />
+              )}
+              {loggingOut ? 'Logging out...' : 'Logout'}
             </button>
           </div>
         </div>
@@ -488,16 +510,19 @@ export default function DashboardPage() {
             <div className="flex justify-end gap-3 pt-2">
               <button
                 type="button"
+                disabled={creatingWedding}
                 onClick={() => setNewWeddingOpen(false)}
-                className="px-4 py-2 rounded-xl text-sm text-stone-600 hover:bg-stone-100"
+                className="px-4 py-2 rounded-xl text-sm text-stone-600 hover:bg-stone-100 disabled:opacity-40"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="px-5 py-2 rounded-xl bg-[#7A1C3A] text-white font-bold text-sm"
+                disabled={creatingWedding}
+                className="px-5 py-2 rounded-xl bg-[#7A1C3A] text-white font-bold text-sm inline-flex items-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
               >
-                Create Workspace
+                {creatingWedding && <Loader2 className="w-4 h-4 animate-spin" />}
+                {creatingWedding ? 'Creating...' : 'Create Workspace'}
               </button>
             </div>
           </form>

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { X, UserPlus, Copy, Check, Trash2, Shield } from 'lucide-react';
+import { X, UserPlus, Copy, Check, Trash2, Shield, Loader2 } from 'lucide-react';
 import type { InviteRecord, MemberRecord, MemberRole } from '@/types/vivah';
 
 interface Props {
@@ -28,6 +28,7 @@ export default function TeamInvitesModal({
   const [email, setEmail] = useState('');
   const [role, setRole] = useState<'planner' | 'family' | 'viewer'>('family');
   const [sending, setSending] = useState(false);
+  const [revokingId, setRevokingId] = useState<string | null>(null);
   const [copiedToken, setCopiedToken] = useState<string | null>(null);
 
   if (!open) return null;
@@ -66,9 +67,15 @@ export default function TeamInvitesModal({
   };
 
   const revokeInvite = async (inviteId: string) => {
-    await fetch(`/api/weddings/${weddingId}/invites?inviteId=${inviteId}`, { method: 'DELETE' });
-    showToast('Invite revoked');
-    await onRefresh();
+    if (revokingId) return;
+    setRevokingId(inviteId);
+    try {
+      await fetch(`/api/weddings/${weddingId}/invites?inviteId=${inviteId}`, { method: 'DELETE' });
+      showToast('Invite revoked');
+      await onRefresh();
+    } finally {
+      setRevokingId(null);
+    }
   };
 
   return (
@@ -114,8 +121,9 @@ export default function TeamInvitesModal({
             <button
               type="submit"
               disabled={sending}
-              className="px-5 py-2.5 rounded-xl bg-[#7A1C3A] text-white font-bold text-sm hover:bg-[#5C162E] transition"
+              className="px-5 py-2.5 rounded-xl bg-[#7A1C3A] text-white font-bold text-sm hover:bg-[#5C162E] transition inline-flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
             >
+              {sending && <Loader2 className="w-4 h-4 animate-spin" />}
               {sending ? 'Creating...' : 'Create Invite'}
             </button>
           </form>
@@ -178,10 +186,15 @@ export default function TeamInvitesModal({
                     {currentRole === 'owner' && (
                       <button
                         onClick={() => revokeInvite(inv.id)}
-                        className="p-1.5 rounded-lg hover:bg-red-100 text-red-600"
+                        disabled={revokingId === inv.id}
+                        className="p-1.5 rounded-lg hover:bg-red-100 text-red-600 disabled:opacity-50 cursor-pointer"
                         title="Revoke invite"
                       >
-                        <Trash2 className="w-4 h-4" />
+                        {revokingId === inv.id ? (
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                        ) : (
+                          <Trash2 className="w-4 h-4" />
+                        )}
                       </button>
                     )}
                   </div>

@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
-import { Heart, Calendar, MapPin, UserCheck, Sparkles, ArrowRight } from 'lucide-react';
+import { Heart, Calendar, MapPin, UserCheck, Sparkles, ArrowRight, Loader2 } from 'lucide-react';
 
 interface InvitePreview {
   email: string;
@@ -118,11 +118,11 @@ export default function InviteAcceptPage() {
                   <button
                     onClick={handleAccept}
                     disabled={accepting}
-                    className="w-full py-3.5 rounded-xl bg-[#7A1C3A] hover:bg-[#5C162E] text-white font-bold text-sm flex items-center justify-center gap-2 transition shadow-md"
+                    className="w-full py-3.5 rounded-xl bg-[#7A1C3A] hover:bg-[#5C162E] text-white font-bold text-sm flex items-center justify-center gap-2 transition shadow-md disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
                   >
-                    <UserCheck className="w-4 h-4" />
+                    {accepting ? <Loader2 className="w-4 h-4 animate-spin" /> : <UserCheck className="w-4 h-4" />}
                     {accepting ? 'Joining Workspace...' : 'Accept Invite & Open VivahOps'}
-                    <ArrowRight className="w-4 h-4" />
+                    {!accepting && <ArrowRight className="w-4 h-4" />}
                   </button>
 
                   <div className="flex items-center justify-center gap-4 text-xs text-stone-500 pt-2">

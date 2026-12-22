@@ -12,6 +12,7 @@ import {
   ArrowLeft,
   CheckCircle2,
   Sparkles,
+  Loader2,
 } from 'lucide-react';
 import { formatINR } from '@/lib/formatters';
 
@@ -331,10 +332,11 @@ export default function SetupWizardPage() {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="px-6 py-3 rounded-xl bg-gradient-to-r from-[#D4AF37] to-[#C59B27] text-[#3B0D1C] font-extrabold text-sm flex items-center gap-2 shadow-md hover:brightness-105 disabled:opacity-60"
+                  className="px-6 py-3 rounded-xl bg-gradient-to-r from-[#D4AF37] to-[#C59B27] text-[#3B0D1C] font-extrabold text-sm flex items-center gap-2 shadow-md hover:brightness-105 disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
                 >
+                  {loading && <Loader2 className="w-4 h-4 animate-spin" />}
                   {loading ? 'Creating Workspace...' : 'Create Clean Vivah Workspace'}
-                  <ArrowRight className="w-4 h-4" />
+                  {!loading && <ArrowRight className="w-4 h-4" />}
                 </button>
               </div>
             </div>

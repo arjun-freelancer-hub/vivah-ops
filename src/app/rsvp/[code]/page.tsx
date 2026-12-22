@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
-import { Heart, Calendar, MapPin, CheckCircle2, Users, Sparkles } from 'lucide-react';
+import { Heart, Calendar, MapPin, CheckCircle2, Users, Sparkles, Loader2 } from 'lucide-react';
 
 interface RsvpData {
   guest: {
@@ -172,8 +172,9 @@ export default function GuestRsvpPage() {
               <button
                 type="submit"
                 disabled={saving}
-                className="w-full py-3.5 rounded-xl bg-gradient-to-r from-[#D4AF37] to-[#C59B27] text-[#3B0D1C] font-extrabold text-sm shadow-md hover:brightness-105 transition"
+                className="w-full py-3.5 rounded-xl bg-gradient-to-r from-[#D4AF37] to-[#C59B27] text-[#3B0D1C] font-extrabold text-sm shadow-md hover:brightness-105 transition flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
               >
+                {saving && <Loader2 className="w-4 h-4 animate-spin" />}
                 {saving ? 'Sending RSVP...' : 'Confirm RSVP'}
               </button>
             </form>
