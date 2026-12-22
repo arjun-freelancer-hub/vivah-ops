@@ -516,6 +516,7 @@ export default function DashboardPage() {
         )}
         {workspace && activeTab === 'expenses' && (
           <ExpensesView
+            weddingId={activeWeddingId}
             expenses={workspace.expenses}
             totalBudget={workspace.weddingDetails.totalBudget}
             stats={stats}
@@ -531,6 +532,8 @@ export default function DashboardPage() {
             onCreate={(p) => apiMutate('expenses', 'POST', undefined, p)}
             onUpdate={(id, p) => apiMutate('expenses', 'PATCH', id, p)}
             onDelete={(id) => apiMutate('expenses', 'DELETE', id)}
+            onRefresh={() => loadWorkspace(activeWeddingId)}
+            showToast={showToast}
           />
         )}
         {workspace && activeTab === 'gifts' && (

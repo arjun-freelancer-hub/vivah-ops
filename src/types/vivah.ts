@@ -51,6 +51,8 @@ export interface ExpenseRecord {
   totalCost: number;
   paidAmount: number;
   notes: string;
+  receiptUrl?: string;
+  receiptName?: string;
 }
 
 export interface GiftRecord {

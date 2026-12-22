@@ -8,6 +8,8 @@ export interface IExpense extends Document {
   totalCost: number;
   paidAmount: number;
   notes: string;
+  receiptUrl?: string;
+  receiptName?: string;
 }
 
 const ExpenseSchema = new Schema<IExpense>(
@@ -19,6 +21,8 @@ const ExpenseSchema = new Schema<IExpense>(
     totalCost: { type: Number, default: 0, min: 0 },
     paidAmount: { type: Number, default: 0, min: 0 },
     notes: { type: String, default: '', trim: true },
+    receiptUrl: { type: String, default: '', trim: true },
+    receiptName: { type: String, default: '', trim: true },
   },
   { timestamps: true }
 );

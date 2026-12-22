@@ -49,6 +49,14 @@ cp .env.example .env.local
 MONGODB_URI=mongodb://127.0.0.1:27017/vivahops
 JWT_SECRET=replace-with-a-long-random-secret-at-least-32-chars
 NEXT_PUBLIC_APP_URL=http://localhost:3000
+
+# Cloudflare R2 Object Storage
+R2_ACCOUNT_ID=your-cloudflare-account-id
+R2_BUCKET_NAME=vivah-ops
+R2_ENDPOINT=https://your-cloudflare-account-id.r2.cloudflarestorage.com
+R2_PUBLIC_URL=https://your-r2-public-url.r2.dev
+R2_ACCESS_KEY_ID=your-r2-access-key-id
+R2_SECRET_ACCESS_KEY=your-r2-secret-access-key
 ```
 
 ### 4. Run Development Server

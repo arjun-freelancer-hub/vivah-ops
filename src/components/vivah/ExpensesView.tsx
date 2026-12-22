@@ -1,11 +1,12 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Plus, Trash2, Edit3 } from 'lucide-react';
+import { Plus, Trash2, Edit3, Upload, FileText, ExternalLink, Loader2 } from 'lucide-react';
 import type { ExpenseRecord } from '@/types/vivah';
 import { formatINR, type ComputedStats } from '@/lib/formatters';
 
 interface Props {
+  weddingId: string;
   expenses: ExpenseRecord[];
   totalBudget: number;
   stats: ComputedStats;
@@ -13,6 +14,8 @@ interface Props {
   onCreate: (payload: Omit<ExpenseRecord, 'id'>) => Promise<void>;
   onUpdate: (id: string, payload: Partial<ExpenseRecord>) => Promise<void>;
   onDelete: (id: string) => Promise<void>;
+  onRefresh: () => Promise<void>;
+  showToast: (msg: string, type?: 'success' | 'error') => void;
 }
 
 const EMPTY_EXPENSE: Omit<ExpenseRecord, 'id'> = {
@@ -22,6 +25,8 @@ const EMPTY_EXPENSE: Omit<ExpenseRecord, 'id'> = {
   totalCost: 0,
   paidAmount: 0,
   notes: '',
+  receiptUrl: '',
+  receiptName: '',
 };
 
 const EXPENSE_CATEGORIES = [
@@ -37,6 +42,7 @@ const EXPENSE_CATEGORIES = [
 ];
 
 export default function ExpensesView({
+  weddingId,
   expenses,
   totalBudget,
   stats,
@@ -44,15 +50,80 @@ export default function ExpensesView({
   onCreate,
   onUpdate,
   onDelete,
+  onRefresh,
+  showToast,
 }: Props) {
   const [modalOpen, setModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState(EMPTY_EXPENSE);
   const [budgetDraft, setBudgetDraft] = useState(String(totalBudget));
+  const [uploadingQuick, setUploadingQuick] = useState(false);
+  const [uploadingModal, setUploadingModal] = useState(false);
+
+  const handleQuickBillUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    setUploadingQuick(true);
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      fd.append('quickExpense', 'true');
+
+      const res = await fetch(`/api/weddings/${weddingId}/upload`, {
+        method: 'POST',
+        body: fd,
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data.error || 'Bill upload failed', 'error');
+        return;
+      }
+      await onRefresh();
+      showToast('Bill uploaded to R2! You can add amount anytime.');
+    } catch {
+      showToast('Failed to upload bill.', 'error');
+    } finally {
+      setUploadingQuick(false);
+    }
+  };
+
+  const handleModalFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    setUploadingModal(true);
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      const res = await fetch(`/api/weddings/${weddingId}/upload`, {
+        method: 'POST',
+        body: fd,
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data.error || 'Upload failed', 'error');
+        return;
+      }
+      setForm((prev) => ({
+        ...prev,
+        receiptUrl: data.url,
+        receiptName: data.fileName,
+        vendor: prev.vendor || `Bill: ${data.fileName}`,
+      }));
+      showToast('Receipt attached!');
+    } catch {
+      showToast('Failed to upload receipt.', 'error');
+    } finally {
+      setUploadingModal(false);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.vendor.trim()) return;
+    if (!form.vendor.trim() && !form.receiptUrl) return;
     if (editingId) {
       await onUpdate(editingId, form);
     } else {
@@ -63,23 +134,46 @@ export default function ExpensesView({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h2 className="text-2xl font-extrabold text-[#4A1023]">Expenses & Vendor Bookings</h2>
           <p className="text-sm text-stone-600">
-            Track total budget, committed vendor quotes, advances paid, and balance due.
+            Upload bills/proofs in 1 tap or track vendor quotes, advances, and balance due.
           </p>
         </div>
-        <button
-          onClick={() => {
-            setEditingId(null);
-            setForm(EMPTY_EXPENSE);
-            setModalOpen(true);
-          }}
-          className="w-full sm:w-auto justify-center px-4 py-2.5 rounded-xl bg-[#7A1C3A] hover:bg-[#5C162E] text-white font-bold text-sm flex items-center gap-2 shadow-md"
-        >
-          <Plus className="w-4 h-4" /> Add Vendor Expense
-        </button>
+
+        <div className="flex flex-col sm:flex-row gap-2.5 w-full sm:w-auto">
+          <label
+            className={`w-full sm:w-auto justify-center px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#D4AF37] to-[#C59B27] text-[#3B0D1C] font-extrabold text-sm flex items-center gap-2 shadow-md cursor-pointer hover:brightness-105 transition ${
+              uploadingQuick ? 'opacity-60 pointer-events-none' : ''
+            }`}
+          >
+            {uploadingQuick ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              <Upload className="w-4 h-4" />
+            )}
+            {uploadingQuick ? 'Uploading Bill...' : 'Quick Upload Bill (No Form)'}
+            <input
+              type="file"
+              accept="image/*,.pdf"
+              capture="environment"
+              onChange={handleQuickBillUpload}
+              className="hidden"
+            />
+          </label>
+
+          <button
+            onClick={() => {
+              setEditingId(null);
+              setForm(EMPTY_EXPENSE);
+              setModalOpen(true);
+            }}
+            className="w-full sm:w-auto justify-center px-4 py-2.5 rounded-xl bg-[#7A1C3A] hover:bg-[#5C162E] text-white font-bold text-sm flex items-center gap-2 shadow-md"
+          >
+            <Plus className="w-4 h-4" /> Add Vendor Expense
+          </button>
+        </div>
       </div>
 
       {/* Budget Summary */}
@@ -125,14 +219,26 @@ export default function ExpensesView({
               key={ex.id}
               className="bg-white rounded-2xl p-5 border border-[#E8D8C3] shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4"
             >
-              <div>
+              <div className="space-y-1 min-w-0">
                 <span className="text-xs font-bold uppercase tracking-wider text-[#7A1C3A]">
                   {ex.category}
                 </span>
-                <h3 className="font-bold text-lg text-[#2D1E1E]">{ex.vendor}</h3>
-                <p className="text-xs text-stone-500 mt-0.5">
+                <h3 className="font-bold text-lg text-[#2D1E1E] break-words">{ex.vendor}</h3>
+                <p className="text-xs text-stone-500">
                   Booked by {ex.bookedBy || 'Family'} {ex.notes ? `• ${ex.notes}` : ''}
                 </p>
+                {ex.receiptUrl && (
+                  <a
+                    href={ex.receiptUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1.5 mt-1.5 px-3 py-1 rounded-lg bg-[#FAF6F0] border border-[#E8D8C3] text-xs font-bold text-[#7A1C3A] hover:bg-[#F3ECE1]"
+                  >
+                    <FileText className="w-3.5 h-3.5" />
+                    {ex.receiptName || 'View Bill / Proof'}
+                    <ExternalLink className="w-3 h-3" />
+                  </a>
+                )}
               </div>
 
               <div className="flex flex-wrap items-center justify-between sm:justify-end gap-4 w-full md:w-auto pt-3 md:pt-0 border-t md:border-t-0 border-[#F3ECE1]">
@@ -155,6 +261,8 @@ export default function ExpensesView({
                         totalCost: ex.totalCost,
                         paidAmount: ex.paidAmount,
                         notes: ex.notes,
+                        receiptUrl: ex.receiptUrl || '',
+                        receiptName: ex.receiptName || '',
                       });
                       setModalOpen(true);
                     }}
@@ -173,6 +281,13 @@ export default function ExpensesView({
             </div>
           );
         })}
+
+        {expenses.length === 0 && (
+          <div className="bg-white rounded-2xl p-10 text-center border border-[#E8D8C3] text-stone-500 text-sm">
+            No expenses yet. Tap &ldquo;Quick Upload Bill (No Form)&rdquo; to snap a receipt, or add
+            a vendor booking.
+          </div>
+        )}
       </div>
 
       {modalOpen && (
@@ -204,13 +319,13 @@ export default function ExpensesView({
               />
             </div>
             <input
-              required
+              required={!form.receiptUrl}
               value={form.vendor}
               onChange={(e) => setForm({ ...form, vendor: e.target.value })}
-              placeholder="Vendor / Venue Name *"
+              placeholder="Vendor / Venue Name (or upload bill below)"
               className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8D8C3] text-sm"
             />
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="text-xs text-stone-500 font-semibold">Total Cost (₹)</label>
                 <input
@@ -232,6 +347,39 @@ export default function ExpensesView({
                 />
               </div>
             </div>
+
+            {/* Bill / Proof Upload */}
+            <div className="p-3.5 rounded-xl bg-[#FAF6F0] border border-dashed border-[#D4AF37] space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-bold text-[#4A1023]">Bill / Receipt Proof</span>
+                <label className="px-3 py-1.5 rounded-lg bg-[#7A1C3A] text-white text-xs font-bold cursor-pointer flex items-center gap-1.5">
+                  {uploadingModal ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <Upload className="w-3.5 h-3.5" />
+                  )}
+                  {uploadingModal ? 'Uploading...' : form.receiptUrl ? 'Replace File' : 'Upload File'}
+                  <input
+                    type="file"
+                    accept="image/*,.pdf"
+                    onChange={handleModalFileUpload}
+                    className="hidden"
+                  />
+                </label>
+              </div>
+              {form.receiptUrl && (
+                <a
+                  href={form.receiptUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-xs text-[#7A1C3A] font-semibold flex items-center gap-1 hover:underline truncate"
+                >
+                  <FileText className="w-3.5 h-3.5 shrink-0" />
+                  {form.receiptName || 'Attached Bill'}
+                </a>
+              )}
+            </div>
+
             <textarea
               rows={2}
               value={form.notes}

@@ -74,11 +74,13 @@ export const expenseHandlers = createCollectionHandlers(
   Expense,
   (body) => ({
     category: String(body.category || 'Venue').trim(),
-    vendor: String(body.vendor || '').trim(),
+    vendor: String(body.vendor || 'Uploaded Bill / Receipt').trim(),
     bookedBy: String(body.bookedBy || '').trim(),
     totalCost: Math.max(0, Number(body.totalCost) || 0),
     paidAmount: Math.max(0, Number(body.paidAmount) || 0),
     notes: String(body.notes || '').trim(),
+    receiptUrl: String(body.receiptUrl || '').trim(),
+    receiptName: String(body.receiptName || '').trim(),
   }),
   (body) => {
     const update: Record<string, unknown> = {};
@@ -88,6 +90,8 @@ export const expenseHandlers = createCollectionHandlers(
     if (body.totalCost !== undefined) update.totalCost = Math.max(0, Number(body.totalCost) || 0);
     if (body.paidAmount !== undefined) update.paidAmount = Math.max(0, Number(body.paidAmount) || 0);
     if (body.notes !== undefined) update.notes = String(body.notes).trim();
+    if (body.receiptUrl !== undefined) update.receiptUrl = String(body.receiptUrl).trim();
+    if (body.receiptName !== undefined) update.receiptName = String(body.receiptName).trim();
     return update;
   }
 );
