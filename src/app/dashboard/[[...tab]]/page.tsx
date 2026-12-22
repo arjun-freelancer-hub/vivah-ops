@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useState, useCallback } from 'react';
-import { useRouter } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import {
   LayoutDashboard,
   Users,
@@ -29,13 +29,26 @@ import ExpensesView from '@/components/vivah/ExpensesView';
 import GiftsView from '@/components/vivah/GiftsView';
 import TeamInvitesModal from '@/components/vivah/TeamInvitesModal';
 
+const VALID_TABS = new Set(['dashboard', 'guests', 'shopping', 'tasks', 'expenses', 'gifts']);
+
 export default function DashboardPage() {
   const router = useRouter();
+  const params = useParams<{ tab?: string[] }>();
+  const rawTab = params.tab?.[0] || 'dashboard';
+  const activeTab = VALID_TABS.has(rawTab) ? rawTab : 'dashboard';
+
+  const setActiveTab = useCallback(
+    (tab: string) => {
+      const target = tab === 'dashboard' ? '/dashboard' : `/dashboard/${tab}`;
+      router.push(target, { scroll: false });
+    },
+    [router]
+  );
+
   const [user, setUser] = useState<{ id: string; name: string; email: string } | null>(null);
   const [weddings, setWeddings] = useState<WeddingSummary[]>([]);
   const [activeWeddingId, setActiveWeddingId] = useState<string>('');
   const [workspace, setWorkspace] = useState<WeddingWorkspaceData | null>(null);
-  const [activeTab, setActiveTab] = useState('dashboard');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [inviteModalOpen, setInviteModalOpen] = useState(false);
@@ -76,7 +89,10 @@ export default function DashboardPage() {
         return;
       }
       setWeddings(userWeddings);
-      const firstId = userWeddings[0]?.id || '';
+      const savedId =
+        typeof window !== 'undefined' ? localStorage.getItem('vivah_active_wedding') : null;
+      const validSaved = userWeddings.find((w: WeddingSummary) => w.id === savedId)?.id;
+      const firstId = validSaved || userWeddings[0]?.id || '';
       setActiveWeddingId((prev) => prev || firstId);
       if (firstId) {
         await loadWorkspace(firstId);
@@ -312,7 +328,10 @@ export default function DashboardPage() {
             </div>
             <select
               value={activeWeddingId}
-              onChange={(e) => setActiveWeddingId(e.target.value)}
+              onChange={(e) => {
+                setActiveWeddingId(e.target.value);
+                localStorage.setItem('vivah_active_wedding', e.target.value);
+              }}
               className="w-full px-3 py-2.5 rounded-xl bg-white/10 border border-[#D4AF37]/30 text-white text-sm font-bold focus:outline-none"
             >
               {weddings.map((w) => (
