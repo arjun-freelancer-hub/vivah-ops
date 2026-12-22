@@ -298,9 +298,21 @@ export default function DashboardView({ data, stats, setActiveTab, onUpdateDetai
                 </div>
               ))}
             {data.tasks.filter((t) => t.status !== 'Completed').length === 0 && (
-              <p className="text-sm text-stone-500 py-6 text-center">
-                All tasks completed! Shubh Vivah ready.
-              </p>
+              <div className="py-8 text-center space-y-2">
+                <p className="text-sm text-stone-500">
+                  {data.tasks.length === 0
+                    ? 'No ceremony tasks added yet.'
+                    : 'All tasks completed! Shubh Vivah ready.'}
+                </p>
+                {data.tasks.length === 0 && (
+                  <button
+                    onClick={() => setActiveTab('tasks')}
+                    className="text-xs font-bold text-[#7A1C3A] hover:underline cursor-pointer"
+                  >
+                    + Add your first task
+                  </button>
+                )}
+              </div>
             )}
           </div>
         </div>

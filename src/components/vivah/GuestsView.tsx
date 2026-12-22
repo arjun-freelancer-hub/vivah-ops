@@ -1,8 +1,9 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Plus, Search, Trash2, Edit3, Phone, MapPin, Link2, Check } from 'lucide-react';
+import { Plus, Search, Trash2, Edit3, Phone, MapPin, Link2, Check, Users } from 'lucide-react';
 import type { GuestRecord } from '@/types/vivah';
+import EmptyState from './EmptyState';
 
 interface Props {
   guests: GuestRecord[];
@@ -222,9 +223,17 @@ export default function GuestsView({ guests, onCreate, onUpdate, onDelete, showT
       </div>
 
       {filtered.length === 0 && (
-        <div className="bg-white rounded-2xl p-10 text-center border border-[#E8D8C3] text-stone-500 text-sm">
-          No guests match your filter. Click &ldquo;Add Family / Guest&rdquo; to add one.
-        </div>
+        <EmptyState
+          icon={Users}
+          title={guests.length === 0 ? 'No guests or families added yet' : 'No matching guests'}
+          description={
+            guests.length === 0
+              ? 'Add families from the Bride, Groom, or Mutual side and generate shareable E-Vite RSVP links.'
+              : 'Try adjusting your search or side/status filters.'
+          }
+          actionLabel={guests.length === 0 ? 'Add First Family / Guest' : undefined}
+          onAction={guests.length === 0 ? openAdd : undefined}
+        />
       )}
 
       {/* Add/Edit Modal */}

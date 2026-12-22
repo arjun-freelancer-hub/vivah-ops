@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { Plus, Trash2, Edit3, Gift } from 'lucide-react';
 import type { GiftRecord } from '@/types/vivah';
+import EmptyState from './EmptyState';
 
 interface Props {
   gifts: GiftRecord[];
@@ -117,6 +118,20 @@ export default function GiftsView({ gifts, onCreate, onUpdate, onDelete }: Props
           </div>
         ))}
       </div>
+
+      {gifts.length === 0 && (
+        <EmptyState
+          icon={Gift}
+          title="No gifts or shagun recorded yet"
+          description="Keep track of Tilak platters, Samdhi Ji milni gifts, Bidai neg, and outstation mithai boxes."
+          actionLabel="Add First Gift / Shagun"
+          onAction={() => {
+            setEditingId(null);
+            setForm(EMPTY_GIFT);
+            setModalOpen(true);
+          }}
+        />
+      )}
 
       {modalOpen && (
         <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">

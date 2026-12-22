@@ -1,8 +1,9 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Plus, Trash2, Edit3, Calendar, User } from 'lucide-react';
+import { Plus, Trash2, Edit3, Calendar, User, ClipboardCheck } from 'lucide-react';
 import type { TaskRecord } from '@/types/vivah';
+import EmptyState from './EmptyState';
 
 interface Props {
   tasks: TaskRecord[];
@@ -169,6 +170,28 @@ export default function TasksView({ tasks, onCreate, onUpdate, onDelete }: Props
           </div>
         ))}
       </div>
+
+      {filtered.length === 0 && (
+        <EmptyState
+          icon={ClipboardCheck}
+          title={tasks.length === 0 ? 'No tasks on the duty roster yet' : 'No matching tasks'}
+          description={
+            tasks.length === 0
+              ? 'Assign Haldi, Mehendi, Sangeet, Baraat, and Reception duties to family members or planners.'
+              : 'Try selecting a different ceremony or status filter.'
+          }
+          actionLabel={tasks.length === 0 ? 'Add First Duty / Task' : undefined}
+          onAction={
+            tasks.length === 0
+              ? () => {
+                  setEditingId(null);
+                  setForm(EMPTY_TASK);
+                  setModalOpen(true);
+                }
+              : undefined
+          }
+        />
+      )}
 
       {modalOpen && (
         <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">

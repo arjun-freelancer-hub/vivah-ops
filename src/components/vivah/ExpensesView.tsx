@@ -1,9 +1,10 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Plus, Trash2, Edit3, Upload, FileText, ExternalLink, Loader2 } from 'lucide-react';
+import { Plus, Trash2, Edit3, Upload, FileText, ExternalLink, Loader2, Wallet } from 'lucide-react';
 import type { ExpenseRecord } from '@/types/vivah';
 import { formatINR, type ComputedStats } from '@/lib/formatters';
+import EmptyState from './EmptyState';
 
 interface Props {
   weddingId: string;
@@ -291,10 +292,17 @@ export default function ExpensesView({
         })}
 
         {expenses.length === 0 && (
-          <div className="bg-white rounded-2xl p-10 text-center border border-[#E8D8C3] text-stone-500 text-sm">
-            No expenses yet. Tap &ldquo;Quick Upload Bill (No Form)&rdquo; to snap a receipt, or add
-            a vendor booking.
-          </div>
+          <EmptyState
+            icon={Wallet}
+            title="No vendor expenses or bills yet"
+            description='Tap "Quick Upload Bill (No Form)" above to snap a receipt directly to R2, or add a vendor booking.'
+            actionLabel="Add Vendor Expense"
+            onAction={() => {
+              setEditingId(null);
+              setForm(EMPTY_EXPENSE);
+              setModalOpen(true);
+            }}
+          />
         )}
       </div>
 

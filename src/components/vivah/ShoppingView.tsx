@@ -1,8 +1,9 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Plus, Search, Trash2, Edit3, Store, User } from 'lucide-react';
+import { Plus, Search, Trash2, Edit3, Store, User, ShoppingBag } from 'lucide-react';
 import type { ShoppingRecord } from '@/types/vivah';
+import EmptyState from './EmptyState';
 
 interface Props {
   shopping: ShoppingRecord[];
@@ -173,6 +174,28 @@ export default function ShoppingView({ shopping, onCreate, onUpdate, onDelete }:
           </div>
         ))}
       </div>
+
+      {filtered.length === 0 && (
+        <EmptyState
+          icon={ShoppingBag}
+          title={shopping.length === 0 ? 'No shopping items yet' : 'No matching items'}
+          description={
+            shopping.length === 0
+              ? 'Start listing Banarasi sarees, pooja samagri, dry fruit hampers, and local bazaar markets.'
+              : 'Try clearing your search or status filter.'
+          }
+          actionLabel={shopping.length === 0 ? 'Add First Shopping Item' : undefined}
+          onAction={
+            shopping.length === 0
+              ? () => {
+                  setEditingId(null);
+                  setForm(EMPTY_ITEM);
+                  setModalOpen(true);
+                }
+              : undefined
+          }
+        />
+      )}
 
       {modalOpen && (
         <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
