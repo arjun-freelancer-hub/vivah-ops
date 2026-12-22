@@ -64,14 +64,19 @@ export default function DashboardView({ data, stats, setActiveTab, onUpdateDetai
     coupleName: data.weddingDetails.coupleName,
     weddingDate: data.weddingDetails.weddingDate,
     city: data.weddingDetails.city,
-    totalBudget: data.weddingDetails.totalBudget,
+    totalBudgetText: String(data.weddingDetails.totalBudget),
   });
 
   const handleSave = async () => {
     if (savingHeader) return;
     setSavingHeader(true);
     try {
-      await onUpdateDetails(form);
+      await onUpdateDetails({
+        coupleName: form.coupleName,
+        weddingDate: form.weddingDate,
+        city: form.city,
+        totalBudget: Math.max(0, Number(form.totalBudgetText) || 0),
+      });
       setEditingHeader(false);
     } finally {
       setSavingHeader(false);
@@ -115,8 +120,9 @@ export default function DashboardView({ data, stats, setActiveTab, onUpdateDetai
                 />
                 <input
                   type="number"
-                  value={form.totalBudget}
-                  onChange={(e) => setForm({ ...form, totalBudget: Number(e.target.value) || 0 })}
+                  min={0}
+                  value={form.totalBudgetText}
+                  onChange={(e) => setForm({ ...form, totalBudgetText: e.target.value })}
                   placeholder="Total Budget (INR)"
                   className="px-3 py-2 rounded-xl bg-white/15 border border-white/25 text-white text-sm placeholder:text-white/60"
                 />
@@ -168,7 +174,7 @@ export default function DashboardView({ data, stats, setActiveTab, onUpdateDetai
                     coupleName: data.weddingDetails.coupleName,
                     weddingDate: data.weddingDetails.weddingDate,
                     city: data.weddingDetails.city,
-                    totalBudget: data.weddingDetails.totalBudget,
+                    totalBudgetText: String(data.weddingDetails.totalBudget),
                   });
                   setEditingHeader(true);
                 }}

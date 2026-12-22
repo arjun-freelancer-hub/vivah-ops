@@ -25,7 +25,7 @@ export default function GuestRsvpPage() {
   const code = params.code;
 
   const [data, setData] = useState<RsvpData | null>(null);
-  const [headcount, setHeadcount] = useState(1);
+  const [headcount, setHeadcount] = useState('1');
   const [notes, setNotes] = useState('');
   const [status, setStatus] = useState<'Confirmed' | 'Declined'>('Confirmed');
   const [loading, setLoading] = useState(true);
@@ -39,7 +39,7 @@ export default function GuestRsvpPage() {
         const d = await r.json();
         if (!r.ok) throw new Error(d.error || 'Invitation not found');
         setData(d);
-        setHeadcount(d.guest.headcount || 1);
+        setHeadcount(String(d.guest.headcount || 1));
         setNotes(d.guest.notes || '');
         setStatus(d.guest.status === 'Declined' ? 'Declined' : 'Confirmed');
       })
@@ -55,7 +55,11 @@ export default function GuestRsvpPage() {
       const res = await fetch(`/api/rsvp/${code}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status, headcount, notes }),
+        body: JSON.stringify({
+          status,
+          headcount: Math.max(1, Math.min(25, Number(headcount) || 1)),
+          notes,
+        }),
       });
       const d = await res.json();
       if (!res.ok) throw new Error(d.error || 'Failed to submit RSVP');
@@ -159,10 +163,11 @@ export default function GuestRsvpPage() {
                     <Users className="w-4 h-4 text-stone-400 absolute left-3.5 top-3" />
                     <input
                       type="number"
+                      required
                       min={1}
                       max={25}
                       value={headcount}
-                      onChange={(e) => setHeadcount(Number(e.target.value) || 1)}
+                      onChange={(e) => setHeadcount(e.target.value)}
                       className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-[#E8D8C3] focus:outline-none focus:ring-2 focus:ring-[#7A1C3A] text-sm"
                     />
                   </div>

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Plus,
   Upload,
@@ -77,7 +77,13 @@ export default function ExpensesView({
   const [modalOpen, setModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState(EMPTY_EXPENSE);
+  const [totalCostText, setTotalCostText] = useState('');
+  const [paidAmountText, setPaidAmountText] = useState('');
   const [budgetDraft, setBudgetDraft] = useState(String(totalBudget));
+
+  useEffect(() => {
+    setBudgetDraft(String(totalBudget));
+  }, [totalBudget]);
   const [uploadingQuick, setUploadingQuick] = useState(false);
   const [uploadingModal, setUploadingModal] = useState(false);
   const [previewReceipt, setPreviewReceipt] = useState<{
@@ -163,6 +169,8 @@ export default function ExpensesView({
   const openAdd = () => {
     setEditingId(null);
     setForm(EMPTY_EXPENSE);
+    setTotalCostText('');
+    setPaidAmountText('');
     setModalOpen(true);
   };
 
@@ -234,10 +242,15 @@ export default function ExpensesView({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.vendor.trim() && !form.receiptUrl) return;
+    const payload = {
+      ...form,
+      totalCost: Math.max(0, Number(totalCostText) || 0),
+      paidAmount: Math.max(0, Number(paidAmountText) || 0),
+    };
     if (editingId) {
-      await onUpdate(editingId, form);
+      await onUpdate(editingId, payload);
     } else {
-      await onCreate(form);
+      await onCreate(payload);
     }
     setModalOpen(false);
   };
@@ -416,6 +429,8 @@ export default function ExpensesView({
                       receiptUrl: ex.receiptUrl || '',
                       receiptName: ex.receiptName || '',
                     });
+                    setTotalCostText(ex.totalCost ? String(ex.totalCost) : '');
+                    setPaidAmountText(ex.paidAmount ? String(ex.paidAmount) : '');
                     setModalOpen(true);
                   }}
                   onDelete={() => onDelete(ex.id)}
@@ -475,8 +490,9 @@ export default function ExpensesView({
             <input
               type="number"
               min={0}
-              value={form.totalCost}
-              onChange={(e) => setForm({ ...form, totalCost: Number(e.target.value) || 0 })}
+              value={totalCostText}
+              onChange={(e) => setTotalCostText(e.target.value)}
+              placeholder="0"
               className="w-full px-3.5 py-2 rounded-xl border border-[#E8D8C3] text-sm mt-1"
             />
           </div>
@@ -485,8 +501,9 @@ export default function ExpensesView({
             <input
               type="number"
               min={0}
-              value={form.paidAmount}
-              onChange={(e) => setForm({ ...form, paidAmount: Number(e.target.value) || 0 })}
+              value={paidAmountText}
+              onChange={(e) => setPaidAmountText(e.target.value)}
+              placeholder="0"
               className="w-full px-3.5 py-2 rounded-xl border border-[#E8D8C3] text-sm mt-1"
             />
           </div>

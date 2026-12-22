@@ -22,7 +22,8 @@ export default function SetupWizardPage() {
   const [coupleName, setCoupleName] = useState('');
   const [weddingDate, setWeddingDate] = useState('2027-02-18');
   const [city, setCity] = useState('');
-  const [totalBudget, setTotalBudget] = useState(2500000);
+  const [totalBudgetText, setTotalBudgetText] = useState('2500000');
+  const totalBudget = Math.max(0, Number(totalBudgetText) || 0);
   const [inviteEmail, setInviteEmail] = useState('');
   const [inviteRole, setInviteRole] = useState<'family' | 'planner' | 'viewer'>('family');
   const [loading, setLoading] = useState(false);
@@ -227,8 +228,9 @@ export default function SetupWizardPage() {
                   <input
                     type="number"
                     min={0}
-                    value={totalBudget}
-                    onChange={(e) => setTotalBudget(Number(e.target.value) || 0)}
+                    value={totalBudgetText}
+                    onChange={(e) => setTotalBudgetText(e.target.value)}
+                    placeholder="2500000"
                     className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-[#E8D8C3] text-sm font-bold text-[#4A1023]"
                   />
                 </div>
@@ -242,7 +244,7 @@ export default function SetupWizardPage() {
                   <button
                     type="button"
                     key={preset}
-                    onClick={() => setTotalBudget(preset)}
+                    onClick={() => setTotalBudgetText(String(preset))}
                     className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition ${
                       totalBudget === preset
                         ? 'bg-[#7A1C3A] text-white border-[#7A1C3A]'

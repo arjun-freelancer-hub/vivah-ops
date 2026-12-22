@@ -44,6 +44,7 @@ export default function GuestsView({ guests, onCreate, onUpdate, onDelete, showT
   const [modalOpen, setModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<Omit<GuestRecord, 'id'>>(EMPTY_GUEST);
+  const [headcountText, setHeadcountText] = useState('2');
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const filtered = guests.filter((g) => {
@@ -66,6 +67,7 @@ export default function GuestsView({ guests, onCreate, onUpdate, onDelete, showT
       ...EMPTY_GUEST,
       events: eventFilter !== 'All' ? [eventFilter] : ['Shadi'],
     });
+    setHeadcountText('2');
     setModalOpen(true);
   };
 
@@ -81,6 +83,7 @@ export default function GuestsView({ guests, onCreate, onUpdate, onDelete, showT
       events: g.events && g.events.length > 0 ? g.events : ['Shadi'],
       notes: g.notes,
     });
+    setHeadcountText(String(g.headcount || 1));
     setModalOpen(true);
   };
 
@@ -93,8 +96,10 @@ export default function GuestsView({ guests, onCreate, onUpdate, onDelete, showT
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.name.trim()) return;
+    const parsedHeadcount = Math.max(1, Number(headcountText) || 1);
     const payload = {
       ...form,
+      headcount: parsedHeadcount,
       events: form.events && form.events.length > 0 ? form.events : ['Shadi'],
     };
     if (editingId) {
@@ -320,10 +325,11 @@ export default function GuestsView({ guests, onCreate, onUpdate, onDelete, showT
           </select>
           <input
             type="number"
+            required
             min={1}
-            value={form.headcount}
-            onChange={(e) => setForm({ ...form, headcount: Number(e.target.value) || 1 })}
-            placeholder="Headcount"
+            value={headcountText}
+            onChange={(e) => setHeadcountText(e.target.value)}
+            placeholder="Guests *"
             className="px-3 py-2.5 rounded-xl border border-[#E8D8C3] text-sm"
           />
           <select
