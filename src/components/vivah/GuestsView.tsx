@@ -1,9 +1,10 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Plus, Search, Trash2, Edit3, Phone, MapPin, Link2, Check, Users } from 'lucide-react';
+import { Plus, Phone, MapPin, Link2, Check, Users } from 'lucide-react';
 import type { GuestRecord } from '@/types/vivah';
 import EmptyState from './EmptyState';
+import { CardActions, FilterBar, FormModal, PageHeader, SearchField } from './ui';
 
 interface Props {
   guests: GuestRecord[];
@@ -84,32 +85,25 @@ export default function GuestsView({ guests, onCreate, onUpdate, onDelete, showT
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-2xl font-extrabold text-[#4A1023]">Guests & Digital E-Vites</h2>
-          <p className="text-sm text-stone-600">
-            Track families, headcount, physical card delivery, and shareable RSVP links.
-          </p>
-        </div>
-        <button
-          onClick={openAdd}
-          className="w-full sm:w-auto justify-center px-4 py-2.5 rounded-xl bg-[#7A1C3A] hover:bg-[#5C162E] text-white font-bold text-sm flex items-center gap-2 shadow-md"
-        >
-          <Plus className="w-4 h-4" /> Add Family / Guest
-        </button>
-      </div>
+      <PageHeader
+        title="Guests & Digital E-Vites"
+        subtitle="Track families, headcount, physical card delivery, and shareable RSVP links."
+        actions={
+          <button
+            onClick={openAdd}
+            className="w-full sm:w-auto justify-center px-4 py-2.5 rounded-xl bg-[#7A1C3A] hover:bg-[#5C162E] text-white font-bold text-sm flex items-center gap-2 shadow-md cursor-pointer"
+          >
+            <Plus className="w-4 h-4" /> Add Family / Guest
+          </button>
+        }
+      />
 
-      {/* Filters */}
-      <div className="bg-white rounded-2xl p-4 border border-[#E8D8C3] flex flex-col sm:flex-row gap-3">
-        <div className="relative flex-1">
-          <Search className="w-4 h-4 text-stone-400 absolute left-3.5 top-3" />
-          <input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search by family name, city, or phone..."
-            className="w-full pl-10 pr-4 py-2 rounded-xl border border-[#E8D8C3] text-sm"
-          />
-        </div>
+      <FilterBar>
+        <SearchField
+          value={search}
+          onChange={setSearch}
+          placeholder="Search by family name, city, or phone..."
+        />
         <select
           value={sideFilter}
           onChange={(e) => setSideFilter(e.target.value)}
@@ -132,9 +126,8 @@ export default function GuestsView({ guests, onCreate, onUpdate, onDelete, showT
           <option value="Confirmed">Confirmed</option>
           <option value="Declined">Declined</option>
         </select>
-      </div>
+      </FilterBar>
 
-      {/* Guest Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {filtered.map((g) => (
           <div
@@ -166,22 +159,7 @@ export default function GuestsView({ guests, onCreate, onUpdate, onDelete, showT
                   </div>
                 </div>
 
-                <div className="flex items-center gap-1">
-                  <button
-                    onClick={() => openEdit(g)}
-                    className="p-2 rounded-lg hover:bg-stone-100 text-stone-500"
-                    title="Edit"
-                  >
-                    <Edit3 className="w-4 h-4" />
-                  </button>
-                  <button
-                    onClick={() => onDelete(g.id)}
-                    className="p-2 rounded-lg hover:bg-red-50 text-red-500"
-                    title="Delete"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
+                <CardActions onEdit={() => openEdit(g)} onDelete={() => onDelete(g.id)} />
               </div>
 
               <div className="mt-3 space-y-1 text-xs text-stone-600">
@@ -204,7 +182,7 @@ export default function GuestsView({ guests, onCreate, onUpdate, onDelete, showT
                 <span className="text-[11px] text-stone-400">E-Vite Code: {g.rsvpCode}</span>
                 <button
                   onClick={() => copyRsvpLink(g)}
-                  className="text-xs font-bold text-[#7A1C3A] hover:underline flex items-center gap-1"
+                  className="text-xs font-bold text-[#7A1C3A] hover:underline flex items-center gap-1 cursor-pointer"
                 >
                   {copiedId === g.id ? (
                     <>
@@ -236,92 +214,70 @@ export default function GuestsView({ guests, onCreate, onUpdate, onDelete, showT
         />
       )}
 
-      {/* Add/Edit Modal */}
-      {modalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-          <form
-            onSubmit={handleSubmit}
-            className="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6 space-y-4 shadow-2xl border border-[#E8D8C3]"
+      <FormModal
+        open={modalOpen}
+        title={editingId ? 'Edit Guest / Family' : 'Add Guest / Family'}
+        submitLabel={editingId ? 'Save Changes' : 'Add Guest'}
+        onClose={() => setModalOpen(false)}
+        onSubmit={handleSubmit}
+      >
+        <input
+          required
+          value={form.name}
+          onChange={(e) => setForm({ ...form, name: e.target.value })}
+          placeholder="Family or Guest Name *"
+          className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8D8C3] text-sm"
+        />
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <select
+            value={form.side}
+            onChange={(e) => setForm({ ...form, side: e.target.value as GuestRecord['side'] })}
+            className="px-3 py-2.5 rounded-xl border border-[#E8D8C3] text-sm bg-white"
           >
-            <h3 className="text-lg font-extrabold text-[#4A1023]">
-              {editingId ? 'Edit Guest / Family' : 'Add Guest / Family'}
-            </h3>
-            <input
-              required
-              value={form.name}
-              onChange={(e) => setForm({ ...form, name: e.target.value })}
-              placeholder="Family or Guest Name *"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8D8C3] text-sm"
-            />
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <select
-                value={form.side}
-                onChange={(e) => setForm({ ...form, side: e.target.value as GuestRecord['side'] })}
-                className="px-3 py-2.5 rounded-xl border border-[#E8D8C3] text-sm bg-white"
-              >
-                <option value="Groom">Groom</option>
-                <option value="Bride">Bride</option>
-                <option value="Mutual">Mutual</option>
-              </select>
-              <input
-                type="number"
-                min={1}
-                value={form.headcount}
-                onChange={(e) => setForm({ ...form, headcount: Number(e.target.value) || 1 })}
-                placeholder="Headcount"
-                className="px-3 py-2.5 rounded-xl border border-[#E8D8C3] text-sm"
-              />
-              <select
-                value={form.status}
-                onChange={(e) =>
-                  setForm({ ...form, status: e.target.value as GuestRecord['status'] })
-                }
-                className="px-3 py-2.5 rounded-xl border border-[#E8D8C3] text-sm bg-white"
-              >
-                <option value="Pending">Pending</option>
-                <option value="Card Printed">Card Printed</option>
-                <option value="Invited">Invited</option>
-                <option value="Confirmed">Confirmed</option>
-                <option value="Declined">Declined</option>
-              </select>
-            </div>
-            <input
-              value={form.phone}
-              onChange={(e) => setForm({ ...form, phone: e.target.value })}
-              placeholder="Phone / WhatsApp Number"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8D8C3] text-sm"
-            />
-            <input
-              value={form.address}
-              onChange={(e) => setForm({ ...form, address: e.target.value })}
-              placeholder="Address / City"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8D8C3] text-sm"
-            />
-            <textarea
-              rows={2}
-              value={form.notes}
-              onChange={(e) => setForm({ ...form, notes: e.target.value })}
-              placeholder="Notes (Room needs, pickup, etc.)"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8D8C3] text-sm"
-            />
-            <div className="flex justify-end gap-3 pt-2">
-              <button
-                type="button"
-                onClick={() => setModalOpen(false)}
-                className="px-4 py-2 rounded-xl text-sm text-stone-600 hover:bg-stone-100"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                className="px-5 py-2 rounded-xl bg-[#7A1C3A] text-white font-bold text-sm"
-              >
-                {editingId ? 'Save Changes' : 'Add Guest'}
-              </button>
-            </div>
-          </form>
+            <option value="Groom">Groom</option>
+            <option value="Bride">Bride</option>
+            <option value="Mutual">Mutual</option>
+          </select>
+          <input
+            type="number"
+            min={1}
+            value={form.headcount}
+            onChange={(e) => setForm({ ...form, headcount: Number(e.target.value) || 1 })}
+            placeholder="Headcount"
+            className="px-3 py-2.5 rounded-xl border border-[#E8D8C3] text-sm"
+          />
+          <select
+            value={form.status}
+            onChange={(e) => setForm({ ...form, status: e.target.value as GuestRecord['status'] })}
+            className="px-3 py-2.5 rounded-xl border border-[#E8D8C3] text-sm bg-white"
+          >
+            <option value="Pending">Pending</option>
+            <option value="Card Printed">Card Printed</option>
+            <option value="Invited">Invited</option>
+            <option value="Confirmed">Confirmed</option>
+            <option value="Declined">Declined</option>
+          </select>
         </div>
-      )}
+        <input
+          value={form.phone}
+          onChange={(e) => setForm({ ...form, phone: e.target.value })}
+          placeholder="Phone / WhatsApp Number"
+          className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8D8C3] text-sm"
+        />
+        <input
+          value={form.address}
+          onChange={(e) => setForm({ ...form, address: e.target.value })}
+          placeholder="Address / City"
+          className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8D8C3] text-sm"
+        />
+        <textarea
+          rows={2}
+          value={form.notes}
+          onChange={(e) => setForm({ ...form, notes: e.target.value })}
+          placeholder="Notes (Room needs, pickup, etc.)"
+          className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8D8C3] text-sm"
+        />
+      </FormModal>
     </div>
   );
 }

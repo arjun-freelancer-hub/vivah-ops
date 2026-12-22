@@ -1,9 +1,10 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Plus, Trash2, Edit3, Calendar, User, ClipboardCheck } from 'lucide-react';
+import { Plus, Calendar, User, ClipboardCheck } from 'lucide-react';
 import type { TaskRecord } from '@/types/vivah';
 import EmptyState from './EmptyState';
+import { CardActions, FilterBar, FormModal, PageHeader } from './ui';
 
 interface Props {
   tasks: TaskRecord[];
@@ -30,6 +31,12 @@ export default function TasksView({ tasks, onCreate, onUpdate, onDelete }: Props
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState(EMPTY_TASK);
 
+  const openAdd = () => {
+    setEditingId(null);
+    setForm(EMPTY_TASK);
+    setModalOpen(true);
+  };
+
   const filtered = tasks.filter((t) => {
     const matchCeremony = ceremonyFilter === 'All' || t.ceremony === ceremonyFilter;
     const matchStatus = statusFilter === 'All' || t.status === statusFilter;
@@ -49,26 +56,20 @@ export default function TasksView({ tasks, onCreate, onUpdate, onDelete }: Props
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-2xl font-extrabold text-[#4A1023]">Tasks & Duty Roster</h2>
-          <p className="text-sm text-stone-600">
-            Coordinate Haldi, Mehendi, Sangeet, Baraat, and Reception responsibilities.
-          </p>
-        </div>
-        <button
-          onClick={() => {
-            setEditingId(null);
-            setForm(EMPTY_TASK);
-            setModalOpen(true);
-          }}
-          className="w-full sm:w-auto justify-center px-4 py-2.5 rounded-xl bg-[#7A1C3A] hover:bg-[#5C162E] text-white font-bold text-sm flex items-center gap-2 shadow-md"
-        >
-          <Plus className="w-4 h-4" /> Add Duty / Task
-        </button>
-      </div>
+      <PageHeader
+        title="Tasks & Duty Roster"
+        subtitle="Coordinate Haldi, Mehendi, Sangeet, Baraat, and Reception responsibilities."
+        actions={
+          <button
+            onClick={openAdd}
+            className="w-full sm:w-auto justify-center px-4 py-2.5 rounded-xl bg-[#7A1C3A] hover:bg-[#5C162E] text-white font-bold text-sm flex items-center gap-2 shadow-md cursor-pointer"
+          >
+            <Plus className="w-4 h-4" /> Add Duty / Task
+          </button>
+        }
+      />
 
-      <div className="bg-white rounded-2xl p-4 border border-[#E8D8C3] flex flex-wrap gap-3">
+      <FilterBar>
         <select
           value={ceremonyFilter}
           onChange={(e) => setCeremonyFilter(e.target.value)}
@@ -91,7 +92,7 @@ export default function TasksView({ tasks, onCreate, onUpdate, onDelete }: Props
           <option value="In Progress">In Progress</option>
           <option value="Completed">Completed</option>
         </select>
-      </div>
+      </FilterBar>
 
       <div className="space-y-3">
         {filtered.map((t) => (
@@ -143,8 +144,8 @@ export default function TasksView({ tasks, onCreate, onUpdate, onDelete }: Props
                 <option value="In Progress">In Progress</option>
                 <option value="Completed">Completed</option>
               </select>
-              <button
-                onClick={() => {
+              <CardActions
+                onEdit={() => {
                   setEditingId(t.id);
                   setForm({
                     title: t.title,
@@ -156,16 +157,8 @@ export default function TasksView({ tasks, onCreate, onUpdate, onDelete }: Props
                   });
                   setModalOpen(true);
                 }}
-                className="p-2 rounded-lg hover:bg-stone-100 text-stone-500"
-              >
-                <Edit3 className="w-4 h-4" />
-              </button>
-              <button
-                onClick={() => onDelete(t.id)}
-                className="p-2 rounded-lg hover:bg-red-50 text-red-500"
-              >
-                <Trash2 className="w-4 h-4" />
-              </button>
+                onDelete={() => onDelete(t.id)}
+              />
             </div>
           </div>
         ))}
@@ -181,90 +174,63 @@ export default function TasksView({ tasks, onCreate, onUpdate, onDelete }: Props
               : 'Try selecting a different ceremony or status filter.'
           }
           actionLabel={tasks.length === 0 ? 'Add First Duty / Task' : undefined}
-          onAction={
-            tasks.length === 0
-              ? () => {
-                  setEditingId(null);
-                  setForm(EMPTY_TASK);
-                  setModalOpen(true);
-                }
-              : undefined
-          }
+          onAction={tasks.length === 0 ? openAdd : undefined}
         />
       )}
 
-      {modalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-          <form
-            onSubmit={handleSubmit}
-            className="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6 space-y-4 shadow-2xl border border-[#E8D8C3]"
+      <FormModal
+        open={modalOpen}
+        title={editingId ? 'Edit Task' : 'Add Task'}
+        submitLabel={editingId ? 'Save Changes' : 'Add Task'}
+        onClose={() => setModalOpen(false)}
+        onSubmit={handleSubmit}
+      >
+        <input
+          required
+          value={form.title}
+          onChange={(e) => setForm({ ...form, title: e.target.value })}
+          placeholder="Task Title *"
+          className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8D8C3] text-sm"
+        />
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <select
+            value={form.ceremony}
+            onChange={(e) => setForm({ ...form, ceremony: e.target.value })}
+            className="px-3 py-2.5 rounded-xl border border-[#E8D8C3] text-sm bg-white"
           >
-            <h3 className="text-lg font-extrabold text-[#4A1023]">
-              {editingId ? 'Edit Task' : 'Add Task'}
-            </h3>
-            <input
-              required
-              value={form.title}
-              onChange={(e) => setForm({ ...form, title: e.target.value })}
-              placeholder="Task Title *"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8D8C3] text-sm"
-            />
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <select
-                value={form.ceremony}
-                onChange={(e) => setForm({ ...form, ceremony: e.target.value })}
-                className="px-3 py-2.5 rounded-xl border border-[#E8D8C3] text-sm bg-white"
-              >
-                {CEREMONIES.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
-              <select
-                value={form.priority}
-                onChange={(e) =>
-                  setForm({ ...form, priority: e.target.value as TaskRecord['priority'] })
-                }
-                className="px-3 py-2.5 rounded-xl border border-[#E8D8C3] text-sm bg-white"
-              >
-                <option value="High">High Priority</option>
-                <option value="Medium">Medium Priority</option>
-                <option value="Low">Low Priority</option>
-              </select>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <input
-                value={form.assignee}
-                onChange={(e) => setForm({ ...form, assignee: e.target.value })}
-                placeholder="Assignee (e.g. Chacha Ji)"
-                className="px-3.5 py-2.5 rounded-xl border border-[#E8D8C3] text-sm"
-              />
-              <input
-                type="date"
-                value={form.deadline}
-                onChange={(e) => setForm({ ...form, deadline: e.target.value })}
-                className="px-3.5 py-2.5 rounded-xl border border-[#E8D8C3] text-sm"
-              />
-            </div>
-            <div className="flex justify-end gap-3 pt-2">
-              <button
-                type="button"
-                onClick={() => setModalOpen(false)}
-                className="px-4 py-2 rounded-xl text-sm text-stone-600 hover:bg-stone-100"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                className="px-5 py-2 rounded-xl bg-[#7A1C3A] text-white font-bold text-sm"
-              >
-                {editingId ? 'Save Changes' : 'Add Task'}
-              </button>
-            </div>
-          </form>
+            {CEREMONIES.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
+          <select
+            value={form.priority}
+            onChange={(e) =>
+              setForm({ ...form, priority: e.target.value as TaskRecord['priority'] })
+            }
+            className="px-3 py-2.5 rounded-xl border border-[#E8D8C3] text-sm bg-white"
+          >
+            <option value="High">High Priority</option>
+            <option value="Medium">Medium Priority</option>
+            <option value="Low">Low Priority</option>
+          </select>
         </div>
-      )}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <input
+            value={form.assignee}
+            onChange={(e) => setForm({ ...form, assignee: e.target.value })}
+            placeholder="Assignee (e.g. Chacha Ji)"
+            className="px-3.5 py-2.5 rounded-xl border border-[#E8D8C3] text-sm"
+          />
+          <input
+            type="date"
+            value={form.deadline}
+            onChange={(e) => setForm({ ...form, deadline: e.target.value })}
+            className="px-3.5 py-2.5 rounded-xl border border-[#E8D8C3] text-sm"
+          />
+        </div>
+      </FormModal>
     </div>
   );
 }

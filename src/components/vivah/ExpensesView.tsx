@@ -1,10 +1,11 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Plus, Trash2, Edit3, Upload, FileText, ExternalLink, Loader2, Wallet } from 'lucide-react';
+import { Plus, Upload, FileText, ExternalLink, Loader2, Wallet } from 'lucide-react';
 import type { ExpenseRecord } from '@/types/vivah';
 import { formatINR, type ComputedStats } from '@/lib/formatters';
 import EmptyState from './EmptyState';
+import { CardActions, FormModal, PageHeader } from './ui';
 
 interface Props {
   weddingId: string;
@@ -68,6 +69,12 @@ export default function ExpensesView({
   const [budgetDraft, setBudgetDraft] = useState(String(totalBudget));
   const [uploadingQuick, setUploadingQuick] = useState(false);
   const [uploadingModal, setUploadingModal] = useState(false);
+
+  const openAdd = () => {
+    setEditingId(null);
+    setForm(EMPTY_EXPENSE);
+    setModalOpen(true);
+  };
 
   const handleQuickBillUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -143,47 +150,40 @@ export default function ExpensesView({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h2 className="text-2xl font-extrabold text-[#4A1023]">Expenses & Vendor Bookings</h2>
-          <p className="text-sm text-stone-600">
-            Upload bills/proofs in 1 tap or track vendor quotes, advances, and balance due.
-          </p>
-        </div>
+      <PageHeader
+        title="Expenses & Vendor Bookings"
+        subtitle="Upload bills/proofs in 1 tap or track vendor quotes, advances, and balance due."
+        actions={
+          <>
+            <label
+              className={`w-full sm:w-auto justify-center px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#D4AF37] to-[#C59B27] text-[#3B0D1C] font-extrabold text-sm flex items-center gap-2 shadow-md cursor-pointer hover:brightness-105 transition ${
+                uploadingQuick ? 'opacity-60 pointer-events-none' : ''
+              }`}
+            >
+              {uploadingQuick ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <Upload className="w-4 h-4" />
+              )}
+              {uploadingQuick ? 'Uploading Bill...' : 'Quick Upload Bill (No Form)'}
+              <input
+                type="file"
+                accept="image/*,.pdf"
+                capture="environment"
+                onChange={handleQuickBillUpload}
+                className="hidden"
+              />
+            </label>
 
-        <div className="flex flex-col sm:flex-row gap-2.5 w-full sm:w-auto">
-          <label
-            className={`w-full sm:w-auto justify-center px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#D4AF37] to-[#C59B27] text-[#3B0D1C] font-extrabold text-sm flex items-center gap-2 shadow-md cursor-pointer hover:brightness-105 transition ${
-              uploadingQuick ? 'opacity-60 pointer-events-none' : ''
-            }`}
-          >
-            {uploadingQuick ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
-            ) : (
-              <Upload className="w-4 h-4" />
-            )}
-            {uploadingQuick ? 'Uploading Bill...' : 'Quick Upload Bill (No Form)'}
-            <input
-              type="file"
-              accept="image/*,.pdf"
-              capture="environment"
-              onChange={handleQuickBillUpload}
-              className="hidden"
-            />
-          </label>
-
-          <button
-            onClick={() => {
-              setEditingId(null);
-              setForm(EMPTY_EXPENSE);
-              setModalOpen(true);
-            }}
-            className="w-full sm:w-auto justify-center px-4 py-2.5 rounded-xl bg-[#7A1C3A] hover:bg-[#5C162E] text-white font-bold text-sm flex items-center gap-2 shadow-md"
-          >
-            <Plus className="w-4 h-4" /> Add Vendor Expense
-          </button>
-        </div>
-      </div>
+            <button
+              onClick={openAdd}
+              className="w-full sm:w-auto justify-center px-4 py-2.5 rounded-xl bg-[#7A1C3A] hover:bg-[#5C162E] text-white font-bold text-sm flex items-center gap-2 shadow-md cursor-pointer"
+            >
+              <Plus className="w-4 h-4" /> Add Vendor Expense
+            </button>
+          </>
+        }
+      />
 
       {/* Budget Summary */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -259,33 +259,23 @@ export default function ExpensesView({
                     <span className="text-amber-700">/ {formatINR(due)}</span>
                   </p>
                 </div>
-                <div className="flex items-center gap-1">
-                  <button
-                    onClick={() => {
-                      setEditingId(ex.id);
-                      setForm({
-                        category: ex.category,
-                        vendor: ex.vendor,
-                        bookedBy: ex.bookedBy,
-                        totalCost: ex.totalCost,
-                        paidAmount: ex.paidAmount,
-                        notes: ex.notes,
-                        receiptUrl: ex.receiptUrl || '',
-                        receiptName: ex.receiptName || '',
-                      });
-                      setModalOpen(true);
-                    }}
-                    className="p-2 rounded-lg hover:bg-stone-100 text-stone-500"
-                  >
-                    <Edit3 className="w-4 h-4" />
-                  </button>
-                  <button
-                    onClick={() => onDelete(ex.id)}
-                    className="p-2 rounded-lg hover:bg-red-50 text-red-500"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
+                <CardActions
+                  onEdit={() => {
+                    setEditingId(ex.id);
+                    setForm({
+                      category: ex.category,
+                      vendor: ex.vendor,
+                      bookedBy: ex.bookedBy,
+                      totalCost: ex.totalCost,
+                      paidAmount: ex.paidAmount,
+                      notes: ex.notes,
+                      receiptUrl: ex.receiptUrl || '',
+                      receiptName: ex.receiptName || '',
+                    });
+                    setModalOpen(true);
+                  }}
+                  onDelete={() => onDelete(ex.id)}
+                />
               </div>
             </div>
           );
@@ -297,130 +287,106 @@ export default function ExpensesView({
             title="No vendor expenses or bills yet"
             description='Tap "Quick Upload Bill (No Form)" above to snap a receipt directly to R2, or add a vendor booking.'
             actionLabel="Add Vendor Expense"
-            onAction={() => {
-              setEditingId(null);
-              setForm(EMPTY_EXPENSE);
-              setModalOpen(true);
-            }}
+            onAction={openAdd}
           />
         )}
       </div>
 
-      {modalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-          <form
-            onSubmit={handleSubmit}
-            className="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6 space-y-4 shadow-2xl border border-[#E8D8C3]"
+      <FormModal
+        open={modalOpen}
+        title={editingId ? 'Edit Vendor Expense' : 'Add Vendor Expense'}
+        submitLabel={editingId ? 'Save Changes' : 'Add Expense'}
+        onClose={() => setModalOpen(false)}
+        onSubmit={handleSubmit}
+      >
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <select
+            value={form.category}
+            onChange={(e) => setForm({ ...form, category: e.target.value })}
+            className="px-3 py-2.5 rounded-xl border border-[#E8D8C3] text-sm bg-white"
           >
-            <h3 className="text-lg font-extrabold text-[#4A1023]">
-              {editingId ? 'Edit Vendor Expense' : 'Add Vendor Expense'}
-            </h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <select
-                value={form.category}
-                onChange={(e) => setForm({ ...form, category: e.target.value })}
-                className="px-3 py-2.5 rounded-xl border border-[#E8D8C3] text-sm bg-white"
-              >
-                {EXPENSE_CATEGORIES.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
-              <input
-                value={form.bookedBy}
-                onChange={(e) => setForm({ ...form, bookedBy: e.target.value })}
-                placeholder="Booked By"
-                className="px-3.5 py-2.5 rounded-xl border border-[#E8D8C3] text-sm"
-              />
-            </div>
-            <input
-              required={!form.receiptUrl}
-              value={form.vendor}
-              onChange={(e) => setForm({ ...form, vendor: e.target.value })}
-              placeholder="Vendor / Venue Name (or upload bill below)"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8D8C3] text-sm"
-            />
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="text-xs text-stone-500 font-semibold">Total Cost (₹)</label>
-                <input
-                  type="number"
-                  min={0}
-                  value={form.totalCost}
-                  onChange={(e) => setForm({ ...form, totalCost: Number(e.target.value) || 0 })}
-                  className="w-full px-3.5 py-2 rounded-xl border border-[#E8D8C3] text-sm mt-1"
-                />
-              </div>
-              <div>
-                <label className="text-xs text-stone-500 font-semibold">Paid Advance (₹)</label>
-                <input
-                  type="number"
-                  min={0}
-                  value={form.paidAmount}
-                  onChange={(e) => setForm({ ...form, paidAmount: Number(e.target.value) || 0 })}
-                  className="w-full px-3.5 py-2 rounded-xl border border-[#E8D8C3] text-sm mt-1"
-                />
-              </div>
-            </div>
-
-            {/* Bill / Proof Upload */}
-            <div className="p-3.5 rounded-xl bg-[#FAF6F0] border border-dashed border-[#D4AF37] space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-bold text-[#4A1023]">Bill / Receipt Proof</span>
-                <label className="px-3 py-1.5 rounded-lg bg-[#7A1C3A] text-white text-xs font-bold cursor-pointer flex items-center gap-1.5">
-                  {uploadingModal ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  ) : (
-                    <Upload className="w-3.5 h-3.5" />
-                  )}
-                  {uploadingModal ? 'Uploading...' : form.receiptUrl ? 'Replace File' : 'Upload File'}
-                  <input
-                    type="file"
-                    accept="image/*,.pdf"
-                    onChange={handleModalFileUpload}
-                    className="hidden"
-                  />
-                </label>
-              </div>
-              {form.receiptUrl && (
-                <a
-                  href={form.receiptUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="text-xs text-[#7A1C3A] font-semibold flex items-center gap-1 hover:underline truncate"
-                >
-                  <FileText className="w-3.5 h-3.5 shrink-0" />
-                  {form.receiptName || 'Attached Bill'}
-                </a>
-              )}
-            </div>
-
-            <textarea
-              rows={2}
-              value={form.notes}
-              onChange={(e) => setForm({ ...form, notes: e.target.value })}
-              placeholder="Package notes..."
-              className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8D8C3] text-sm"
-            />
-            <div className="flex justify-end gap-3 pt-2">
-              <button
-                type="button"
-                onClick={() => setModalOpen(false)}
-                className="px-4 py-2 rounded-xl text-sm text-stone-600 hover:bg-stone-100"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                className="px-5 py-2 rounded-xl bg-[#7A1C3A] text-white font-bold text-sm"
-              >
-                {editingId ? 'Save Changes' : 'Add Expense'}
-              </button>
-            </div>
-          </form>
+            {EXPENSE_CATEGORIES.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
+          <input
+            value={form.bookedBy}
+            onChange={(e) => setForm({ ...form, bookedBy: e.target.value })}
+            placeholder="Booked By"
+            className="px-3.5 py-2.5 rounded-xl border border-[#E8D8C3] text-sm"
+          />
         </div>
-      )}
+        <input
+          required={!form.receiptUrl}
+          value={form.vendor}
+          onChange={(e) => setForm({ ...form, vendor: e.target.value })}
+          placeholder="Vendor / Venue Name (or upload bill below)"
+          className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8D8C3] text-sm"
+        />
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label className="text-xs text-stone-500 font-semibold">Total Cost (₹)</label>
+            <input
+              type="number"
+              min={0}
+              value={form.totalCost}
+              onChange={(e) => setForm({ ...form, totalCost: Number(e.target.value) || 0 })}
+              className="w-full px-3.5 py-2 rounded-xl border border-[#E8D8C3] text-sm mt-1"
+            />
+          </div>
+          <div>
+            <label className="text-xs text-stone-500 font-semibold">Paid Advance (₹)</label>
+            <input
+              type="number"
+              min={0}
+              value={form.paidAmount}
+              onChange={(e) => setForm({ ...form, paidAmount: Number(e.target.value) || 0 })}
+              className="w-full px-3.5 py-2 rounded-xl border border-[#E8D8C3] text-sm mt-1"
+            />
+          </div>
+        </div>
+
+        <div className="p-3.5 rounded-xl bg-[#FAF6F0] border border-dashed border-[#D4AF37] space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-bold text-[#4A1023]">Bill / Receipt Proof</span>
+            <label className="px-3 py-1.5 rounded-lg bg-[#7A1C3A] text-white text-xs font-bold cursor-pointer flex items-center gap-1.5">
+              {uploadingModal ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <Upload className="w-3.5 h-3.5" />
+              )}
+              {uploadingModal ? 'Uploading...' : form.receiptUrl ? 'Replace File' : 'Upload File'}
+              <input
+                type="file"
+                accept="image/*,.pdf"
+                onChange={handleModalFileUpload}
+                className="hidden"
+              />
+            </label>
+          </div>
+          {form.receiptUrl && (
+            <a
+              href={form.receiptUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="text-xs text-[#7A1C3A] font-semibold flex items-center gap-1 hover:underline truncate"
+            >
+              <FileText className="w-3.5 h-3.5 shrink-0" />
+              {form.receiptName || 'Attached Bill'}
+            </a>
+          )}
+        </div>
+
+        <textarea
+          rows={2}
+          value={form.notes}
+          onChange={(e) => setForm({ ...form, notes: e.target.value })}
+          placeholder="Package notes..."
+          className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8D8C3] text-sm"
+        />
+      </FormModal>
     </div>
   );
 }
