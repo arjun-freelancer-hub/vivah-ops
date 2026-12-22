@@ -21,7 +21,18 @@ const EMPTY_ITEM: Omit<ShoppingRecord, 'id'> = {
   notes: '',
 };
 
-const CATEGORIES = ['Outfits & Jewelry', 'Rituals/Puja', 'Hospitality/Food', 'Decor', 'Other'];
+const CATEGORIES = [
+  'Outfits & Jewelry',
+  'Jewelry & Gold/Silver',
+  'Rituals/Puja',
+  'Haldi & Mehendi Items',
+  'Baraat & Safa/Accessories',
+  'Sweets & Dry Fruits',
+  'Hospitality/Food',
+  'Gifts & Shagun Boxes',
+  'Decor & Garlands',
+  'Other',
+];
 
 export default function ShoppingView({ shopping, onCreate, onUpdate, onDelete }: Props) {
   const [search, setSearch] = useState('');

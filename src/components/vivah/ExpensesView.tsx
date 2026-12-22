@@ -31,13 +31,21 @@ const EMPTY_EXPENSE: Omit<ExpenseRecord, 'id'> = {
 
 const EXPENSE_CATEGORIES = [
   'Venue',
+  'Hotel & Guest Rooms',
+  'Tent & Lighting',
   'Catering',
+  'Sweets & Mithai',
+  'Jewelry',
+  'Outfits & Trousseau',
   'Photography',
   'Decor',
-  'Makeup',
-  'Band/DJ/Dhol',
-  'Transport',
+  'Makeup & Mehendi',
+  'Band/DJ/Dhol & Ghodi',
+  'Invitation Cards',
+  'Transport & Baraat Fleet',
   'Pandit/Rituals',
+  'Gifts & Shagun',
+  'Security & Valet',
   'Other',
 ];
 
